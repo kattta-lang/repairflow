@@ -1,0 +1,45 @@
+/* RepairFlow · доповнення до Bootstrap. */
+:root {
+  --rf-accent: #2563eb;
+  --rf-bg: #f6f7f9;
+}
+
+body {
+  background: var(--rf-bg);
+  min-height: 100vh;
+}
+
+.rf-nav .navbar-brand {
+  color: var(--rf-accent);
+}
+
+.rf-hero {
+  max-width: 28rem;
+}
+
+.rf-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.rf-placeholder {
+  border: 1px dashed #cbd5e1;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #475569;
+}
+
+.rf-task {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.75rem;
+}
+
+.rf-mono {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+[x-cloak] {
+  display: none !important;
+}

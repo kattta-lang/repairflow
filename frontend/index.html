@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RepairFlow — вхід</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script defer src="/js/api.js"></script>
+  <script defer src="/js/layout.js"></script>
+  <script defer src="/js/pages/login.js"></script>
+  <script defer src="/vendor/alpine.min.js"></script>
+</head>
+<body>
+  <main class="container py-5" x-data="loginPage">
+    <div class="rf-hero mx-auto">
+      <div class="text-center mb-4">
+        <h1 class="h3 fw-semibold mb-1" style="color: var(--rf-accent)">RepairFlow</h1>
+        <p class="text-secondary mb-0">Заявки на виїзний ремонт: електрика, сантехніка, побутова техніка</p>
+      </div>
+      <div class="rf-card p-4">
+        <h2 class="h6 mb-2">Вхід</h2>
+        <p class="small text-secondary mb-3">
+          Увійдіть обліковим записом Google. Клієнтом може стати кожен; майстрів
+          і диспетчерів запрошує диспетчер.
+        </p>
+        <div class="text-center small text-secondary py-2" x-show="busy">Перевіряю сесію…</div>
+        <div id="google-button" class="d-flex justify-content-center my-2"></div>
+        <div id="login-notice" class="alert alert-warning small mb-0" :hidden="!notice" x-text="notice" hidden></div>
+      </div>
+      <p class="small text-center mt-3 mb-0"><a href="/status.html" class="link-secondary">Стан сервісів</a></p>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RepairFlow — диспетчер</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script defer src="/js/api.js"></script>
+  <script defer src="/js/layout.js"></script>
+  <script defer src="/js/pages/dispatcher.js"></script>
+  <script defer src="/vendor/alpine.min.js"></script>
+</head>
+<body>
+  <div id="rf-nav"></div>
+  <main class="container py-4" x-data="dispatcherPage" x-cloak>
+    <h1 class="h4 mb-4">Диспетчерська</h1>
+
+    <div class="row g-3 mb-4">
+      <!-- Екрани, які додають власники сервісів (docs/plan-pz3.md) -->
+      <div class="col-lg-4">
+        <div class="rf-placeholder p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h2 class="h6 mb-0">Черга нерозібраних заявок</h2>
+            <span class="badge text-bg-light border rf-task">K7 · K8 · Катерина</span>
+          </div>
+          <p class="small mb-0">Заявки, для яких автоматичний підбір не знайшов майстра, і ручне призначення.</p>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="rf-placeholder p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h2 class="h6 mb-0">Майстри й графіки</h2>
+            <span class="badge text-bg-light border rf-task">M6 · Марія</span>
+          </div>
+          <p class="small mb-0">Довідник майстрів: спеціалізації, райони, робочий графік, календар броней.</p>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="rf-placeholder p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h2 class="h6 mb-0">Склад</h2>
+            <span class="badge text-bg-light border rf-task">M6 · Марія</span>
+          </div>
+          <p class="small mb-0">Залишки, резерви, прихід матеріалів, типові комплекти за типом робіт.</p>
+        </div>
+      </div>
+    </div>
+
+    <section class="rf-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0">Користувачі</h2>
+        <span class="text-secondary small" x-text="'Записів: ' + users.length"></span>
+      </div>
+      <p class="small text-secondary">
+        Запросіть майстра чи диспетчера за адресою Gmail: при першому вході через Google
+        обліковий запис отримає цю роль. Клієнти реєструються самі.
+      </p>
+      <form class="row g-2 align-items-end mb-4" @submit.prevent="invite">
+        <div class="col-md-3">
+          <label class="form-label small mb-1" for="invite-email">Gmail</label>
+          <input id="invite-email" class="form-control" type="email" required x-model.trim="form.email" placeholder="name@gmail.com">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small mb-1" for="invite-role">Роль</label>
+          <select id="invite-role" class="form-select" x-model="form.role">
+            <option value="master">Майстер</option>
+            <option value="dispatcher">Диспетчер</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small mb-1" for="invite-name">Ім'я</label>
+          <input id="invite-name" class="form-control" x-model.trim="form.full_name" maxlength="200">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small mb-1" for="invite-phone">Телефон</label>
+          <input id="invite-phone" class="form-control" x-model.trim="form.phone" maxlength="40" placeholder="+380…">
+        </div>
+        <div class="col-md-2 d-grid">
+          <button class="btn btn-primary" :disabled="saving">Запросити</button>
+        </div>
+      </form>
+
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" id="users-table">
+          <thead>
+            <tr class="small text-secondary"><th>Email</th><th>Ім'я</th><th>Телефон</th><th>Роль</th><th>Стан</th><th></th></tr>
+          </thead>
+          <tbody>
+            <template x-for="u in users" :key="u.id">
+              <tr :class="u.active ? '' : 'text-secondary'">
+                <td x-text="u.email"></td>
+                <td x-text="u.full_name || '—'"></td>
+                <td x-text="u.phone || '—'"></td>
+                <td>
+                  <select class="form-select form-select-sm rf-role-select" :value="u.role" :disabled="isSelf(u)"
+                          :aria-label="'Роль ' + u.email" @change="changeRole(u, $event.target)">
+                    <option value="client">Клієнт</option>
+                    <option value="master">Майстер</option>
+                    <option value="dispatcher">Диспетчер</option>
+                  </select>
+                </td>
+                <td><span class="badge" :class="u.active ? 'text-bg-success' : 'text-bg-secondary'" x-text="u.active ? 'активний' : 'вимкнено'"></span></td>
+                <td class="text-end">
+                  <button class="btn btn-link btn-sm" @click="toggle(u)" x-text="u.active ? 'Вимкнути' : 'Увімкнути'"></button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

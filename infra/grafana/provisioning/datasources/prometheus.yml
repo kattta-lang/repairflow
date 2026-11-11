@@ -1,0 +1,12 @@
+# Джерело даних підключається автоматично при старті Grafana,
+# щоб панель працювала одразу після docker compose up.
+# Фіксований uid — на нього посилається дашборд RepairFlow.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false

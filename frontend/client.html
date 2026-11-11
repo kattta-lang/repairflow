@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RepairFlow — мої заявки</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script defer src="/js/api.js"></script>
+  <script defer src="/js/layout.js"></script>
+  <script defer src="/js/pages/client.js"></script>
+  <script defer src="/vendor/alpine.min.js"></script>
+</head>
+<body>
+  <div id="rf-nav"></div>
+  <main class="container py-4" x-data="clientPage" x-cloak>
+    <h1 class="h4 mb-1">Мої заявки</h1>
+    <p class="text-secondary small mb-4">Опишіть проблему — система підбере майстра й забронює час і матеріали.</p>
+    <div class="row g-3">
+      <!-- Екрани сервісу Заявки (docs/plan-pz3.md, задача A5) -->
+      <div class="col-lg-5">
+        <div class="rf-placeholder p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h2 class="h6 mb-0">Нова заявка</h2>
+            <span class="badge text-bg-light border rf-task">A5 · Андрій</span>
+          </div>
+          <p class="small mb-0">Адреса, район, тип робіт, терміновість, опис, бажане вікно часу, контакт.</p>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="rf-placeholder p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h2 class="h6 mb-0">Список заявок</h2>
+            <span class="badge text-bg-light border rf-task">A5 · Андрій</span>
+          </div>
+          <p class="small mb-0">Статус кожної заявки, майстер і час візиту; скасування до початку робіт.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

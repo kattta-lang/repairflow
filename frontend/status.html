@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RepairFlow — стан сервісів</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script defer src="/js/api.js"></script>
+  <script defer src="/js/layout.js"></script>
+  <script defer src="/js/pages/status.js"></script>
+  <script defer src="/vendor/alpine.min.js"></script>
+</head>
+<body>
+  <div id="rf-nav"></div>
+  <main class="container py-4" x-data="statusPage">
+    <h1 class="h4 mb-1">Стан сервісів</h1>
+    <p class="text-secondary small mb-4">
+      Кожен розділ інтерфейсу звертається до свого сервісу через <code>/api/&lt;сервіс&gt;/</code>.
+      Самі сервіси портів назовні не публікують.
+    </p>
+    <div class="rf-card">
+      <ul class="list-group list-group-flush">
+        <template x-for="s in services" :key="s.name">
+          <li class="list-group-item d-flex justify-content-between align-items-center py-3" :data-service-state="s.state">
+            <div>
+              <div class="fw-semibold" x-text="s.title"></div>
+              <code class="small" x-text="'/api/' + s.name + '/'"></code>
+            </div>
+            <div class="text-end">
+              <span class="badge" :class="badge(s.state)" x-text="label(s.state)"></span>
+              <div class="rf-mono text-secondary mt-1" x-text="s.detail"></div>
+            </div>
+          </li>
+        </template>
+      </ul>
+    </div>
+    <p class="small mt-3"><a href="/" class="link-secondary">← До входу</a></p>
+  </main>
+</body>
+</html>

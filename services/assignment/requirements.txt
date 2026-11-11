@@ -1,0 +1,8 @@
+# Точні версії: збірка відтворювана, оновлення — свідома зміна цього файлу.
+fastapi==0.162.3
+uvicorn[standard]==0.54.0
+asyncpg==0.32.0
+aio-pika==9.6.2
+prometheus-fastapi-instrumentator==8.1.0
+httpx==0.28.1
+PyJWT[crypto]==2.15.1

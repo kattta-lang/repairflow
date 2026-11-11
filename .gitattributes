@@ -1,0 +1,16 @@
+# Переводи рядків у репозиторії — LF. Код і конфігурації виконуються в
+# Linux-контейнерах: CRLF ламає shell-скрипти й може зіпсувати конфіги.
+* text=auto eol=lf
+
+# Скрипти Windows лишаються з CRLF.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Бінарні файли не чіпати.
+*.png  binary
+*.jpg  binary
+*.pdf  binary
+*.docx binary
+*.pptx binary
+*.xlsx binary

@@ -1,0 +1,39 @@
+# RepairFlow · конфігурація збору метрик.
+# Prometheus сам приходить до кожного сервісу за його /metrics (pull-модель).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    project: repairflow
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: repairflow-services
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["auth:8000"]
+        labels: { service: auth }
+      - targets: ["requests:8000"]
+        labels: { service: requests }
+      - targets: ["resources:8000"]
+        labels: { service: resources }
+      - targets: ["assignment:8000"]
+        labels: { service: assignment }
+
+  # Вбудований експортер RabbitMQ: агреговані метрики вузла.
+  - job_name: rabbitmq
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["rabbitmq:15692"]
+
+  # Метрики в розрізі черг: глибина кожної черги, кількість споживачів
+  # і повідомлення в dead letter queue. Агрегований /metrics черги не розрізняє.
+  - job_name: rabbitmq-queues
+    metrics_path: /metrics/detailed
+    params:
+      family: [queue_coarse_metrics, queue_consumer_count]
+    static_configs:
+      - targets: ["rabbitmq:15692"]
