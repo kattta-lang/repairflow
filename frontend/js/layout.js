@@ -45,18 +45,19 @@
       : "Немає зв'язку із сервером";
 
   const NAV = `
-    <nav class="navbar navbar-expand bg-white border-bottom rf-nav" x-data="rfNav">
+    <nav class="navbar navbar-expand rf-nav" x-data="rfNav">
       <div class="container">
-        <a class="navbar-brand fw-semibold" :href="home">RepairFlow</a>
+        <a class="navbar-brand" :href="home"><span class="rf-mark" aria-hidden="true"></span>RepairFlow</a>
         <template x-if="$store.auth.user">
           <div class="d-flex align-items-center gap-3 ms-auto">
-            <span class="badge text-bg-light border" x-text="roleName"></span>
-            <span class="text-secondary small d-none d-md-inline" x-text="$store.auth.user.email"></span>
-            <button class="btn btn-outline-secondary btn-sm" @click="logout">Вийти</button>
+            <span class="rf-role" x-text="roleName"></span>
+            <span class="rf-nav-email d-none d-md-inline" x-text="$store.auth.user.email"></span>
+            <button class="btn btn-outline-light btn-sm" @click="logout">Вийти</button>
           </div>
         </template>
       </div>
-    </nav>`;
+    </nav>
+    <div class="rf-tape" aria-hidden="true"></div>`;
 
   const TOASTS = `
     <div class="toast-container position-fixed bottom-0 end-0 p-3" x-data>
