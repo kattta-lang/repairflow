@@ -64,7 +64,7 @@
 | `assignment_id` | UUID | FK → `assignment`, NOT NULL | |
 | `attempt` | INT | NOT NULL | |
 | `step` | TEXT | NOT NULL | `reserve_slot`, `reserve_materials`, `issue`, `accept`, `reject`, `expire`, `release_slot`, `release_materials`, `fail`, `cancel`, `manual_assign` |
-| `outcome` | TEXT | NOT NULL | `sent` · `succeeded` · `failed` |
+| `outcome` | TEXT | NOT NULL | `sent` · `succeeded` · `failed` · `ignored` (запізніла чи повторна подія) |
 | `message_id` | UUID | NULL | Команда чи подія, що спричинила крок |
 | `detail` | JSONB | NULL | Причина, кандидат тощо |
 | `created_at` | TIMESTAMPTZ | NOT NULL | |
@@ -126,6 +126,12 @@
 уже підтверджено чи почалася інша спроба, таймер нічого не робить. Якщо
 Redis втратив задачу, періодична перевірка знайде прострочені `pending`.
 
+### `cancelled_request` — скасування, що випередило створення
+
+`request_id` PK, `cancelled_at`. Порядок подій не гарантовано: якщо
+`request.cancelled` прийшло раніше за `request.created`, наряду ще немає.
+Запис тут не дає сазі початися, коли `request.created` таки дійде.
+
 ### `outbox`, `processed_message`
 
 Однакові для всіх сервісів, описані в [infrastructure.md](infrastructure.md),
@@ -176,8 +182,8 @@ Redis втратив задачу, періодична перевірка зн�
 1. Кандидати — з `master_projection`: `active`, `work_type` ∈
    `specializations`, `district` ∈ `districts`, не в `rejected_candidate`
    для цього наряду.
-2. Порядок — за завантаженням: менше нарядів у `ISSUED` / `ACCEPTED` —
-   вище.
+2. Порядок — за завантаженням: менше нарядів у `ISSUED` / `ACCEPTED`,
+   час яких ще не минув, — вище.
 3. До 10 перших кандидатів ідуть в одній команді `reserve.slot`. Ресурси
    бронюють найраніше вільне вікно серед них, а при однаковому часі — у
    кандидата, що стоїть у списку раніше. Це правило з ПЗ1: «найближче
@@ -195,12 +201,17 @@ Redis втратив задачу, періодична перевірка зн�
 | Метод і шлях | Роль | Що робить |
 |---|---|---|
 | `GET /queue` | dispatcher | Черга нерозібраних заявок |
-| `POST /assignments/{id}/manual` | dispatcher | Призначити майстра вручну |
+| `GET /assignments/{id}/candidates` | dispatcher | Активні майстри для ручного вибору: чи підходять за типом робіт і районом, скільки нарядів попереду |
+| `POST /assignments/{id}/manual` | dispatcher | Призначити майстра вручну (`{master_id}`); диспетчер може обрати й майстра іншого профілю |
 | `GET /assignments/{id}` | dispatcher, майстер наряду | Картка наряду |
 | `GET /my/assignments` | master | Мої наряди |
 | `POST /assignments/{id}/accept` | master, лише власний наряд | Прийняти наряд |
 | `POST /assignments/{id}/reject` | master, лише власний наряд | Відмовитися з поясненням |
 | `POST /assignments/{id}/reassign` | dispatcher | Перепризначити наряд іншому майстру (ПЗ4, необов'язково) |
+
+Стан на ПЗ3: реалізовано все, крім спрацьовування таймауту підтвердження
+(рядок у `scheduled_timeout` створюється й скасовується, будить його
+Celery на ПЗ4) і перепризначення (`reassign`, ПЗ4).
 
 Перевірка на рівні операції: підтвердити наряд може лише той майстер,
 якому його видано (`master_id` наряду = ідентифікатор із токена), а не
