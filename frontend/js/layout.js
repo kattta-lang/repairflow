@@ -29,6 +29,30 @@
     return user;
   };
 
+  // Підписи спільних значень контракту (docs/contracts.md) — однакові на всіх сторінках.
+  const WORK_TYPES = { electrical: "Електрика", plumbing: "Сантехніка", appliance: "Побутова техніка" };
+  const DISTRICTS = {
+    shevchenkivskyi: "Шевченківський", kyivskyi: "Київський", saltivskyi: "Салтівський",
+    nemyshlianskyi: "Немишлянський", industrialnyi: "Індустріальний", slobidskyi: "Слобідський",
+    osnovianskyi: "Основ'янський", kholodnohirskyi: "Холодногірський", novobavarskyi: "Новобаварський",
+  };
+  RF.workTypeName = (code) => WORK_TYPES[code] || code;
+  RF.districtName = (code) => DISTRICTS[code] || code;
+
+  const DAY = new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "long" });
+  const TIME = new Intl.DateTimeFormat("uk-UA", { hour: "2-digit", minute: "2-digit" });
+  // «1 грудня, 10:00–12:00» для інтервалу {from, to} з API.
+  RF.formatWindow = (interval) => {
+    if (!interval) return "—";
+    const from = new Date(interval.from);
+    const to = new Date(interval.to);
+    const sameDay = from.toDateString() === to.toDateString();
+    return sameDay
+      ? `${DAY.format(from)}, ${TIME.format(from)}–${TIME.format(to)}`
+      : `${DAY.format(from)}, ${TIME.format(from)} – ${DAY.format(to)}, ${TIME.format(to)}`;
+  };
+  RF.formatTime = (value) => (value ? `${DAY.format(new Date(value))}, ${TIME.format(new Date(value))}` : "—");
+
   RF.toast = (message, kind = "danger") => Alpine.store("toasts").push(message, kind);
 
   // Сесію втрачено посеред роботи (вихід на іншому пристрої, диспетчер

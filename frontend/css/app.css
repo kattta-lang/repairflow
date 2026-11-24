@@ -82,6 +82,17 @@ h2,
   font-weight: 600;
 }
 
+.btn-outline-primary {
+  --bs-btn-color: var(--rf-ink);
+  --bs-btn-border-color: var(--rf-ink);
+  --bs-btn-hover-bg: var(--rf-ink);
+  --bs-btn-hover-border-color: var(--rf-ink);
+  --bs-btn-active-bg: var(--rf-ink);
+  --bs-btn-active-border-color: var(--rf-ink);
+  --bs-btn-disabled-color: var(--rf-steel);
+  --bs-btn-disabled-border-color: var(--rf-steel);
+}
+
 .btn-link {
   --bs-btn-color: var(--rf-ink);
   --bs-btn-hover-color: var(--rf-ink-soft);
@@ -224,6 +235,34 @@ h2,
 .rf-status--stop {
   background: #f9dedb;
   color: #8f241c;
+}
+
+/* ── черга диспетчера й наряди майстра ─────────────────────────────────── */
+.rf-queue-item,
+.rf-order {
+  padding: 1rem 0;
+  border-top: 1px solid var(--rf-line);
+}
+
+.rf-queue-item:first-child,
+.rf-order:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.rf-queue-item:last-child,
+.rf-order:last-of-type {
+  padding-bottom: 0;
+}
+
+.rf-queue-pick {
+  padding: 0.75rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--rf-paper);
+}
+
+.rf-queue-pick .table {
+  --bs-table-bg: transparent;
 }
 
 /* ── сторінка входу ────────────────────────────────────────────────────── */
