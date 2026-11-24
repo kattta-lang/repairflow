@@ -9,6 +9,7 @@
   <script defer src="/js/api.js"></script>
   <script defer src="/js/layout.js"></script>
   <script defer src="/js/pages/dispatcher.js"></script>
+  <script defer src="/js/pages/dispatcher-queue.js"></script>
   <script defer src="/vendor/alpine.min.js"></script>
 </head>
 <body>
@@ -16,18 +17,68 @@
   <main class="container py-4" x-data="dispatcherPage" x-cloak>
     <h1 class="h4 mb-4">Диспетчерська</h1>
 
-    <div class="row g-3 mb-4">
-      <!-- Екрани, які додають власники сервісів (docs/plan-pz3.md) -->
-      <div class="col-lg-4">
-        <div class="rf-placeholder p-4 h-100">
-          <div class="d-flex justify-content-between align-items-start mb-2">
-            <h2 class="h6 mb-0">Черга нерозібраних заявок</h2>
-            <span class="badge text-bg-light border rf-task">K7 · K8 · Катерина</span>
-          </div>
-          <p class="small mb-0">Заявки, для яких автоматичний підбір не знайшов майстра, і ручне призначення.</p>
-        </div>
+    <!-- Черга нерозібраних заявок — сервіс Призначення (js/pages/dispatcher-queue.js) -->
+    <section class="rf-card p-4 mb-4" x-data="queueSection" id="queue">
+      <div class="d-flex justify-content-between align-items-baseline mb-1">
+        <h2 class="h5 mb-0">Черга нерозібраних заявок</h2>
+        <button class="btn btn-link btn-sm p-0" @click="load">Оновити</button>
       </div>
-      <div class="col-lg-4">
+      <p class="small text-secondary mb-3">Заявки, для яких автоматичний підбір не знайшов майстра. Термінові — першими.</p>
+
+      <p class="text-secondary mb-0" x-show="loaded && !items.length">Черга порожня: усі заявки розподілено автоматично.</p>
+
+      <div class="rf-queue" x-show="items.length">
+        <template x-for="item in items" :key="item.assignment_id">
+          <article class="rf-queue-item" :data-request="item.request_id">
+            <div class="d-flex flex-wrap gap-2 align-items-center mb-1">
+              <span class="rf-status rf-status--stop" x-show="item.urgency === 'urgent'">термінова</span>
+              <strong x-text="workTypeName(item.work_type)"></strong>
+              <span class="text-secondary" x-text="districtName(item.district) + ' район'"></span>
+              <span class="rf-status rf-status--wait ms-auto" x-text="reasonText(item.reason)"></span>
+            </div>
+            <div x-text="item.address"></div>
+            <div class="small text-secondary mb-2" x-text="item.description"></div>
+            <div class="d-flex flex-wrap gap-3 align-items-center small">
+              <span>Бажаний час: <span x-text="formatWindow(item.preferred_window)"></span></span>
+              <span class="text-secondary" x-text="'Спроб: ' + item.attempts"></span>
+              <button class="btn btn-primary btn-sm ms-auto" @click="choose(item)"
+                      x-text="open === item.assignment_id ? 'Згорнути' : 'Призначити майстра'"></button>
+            </div>
+
+            <div class="rf-queue-pick mt-3" x-show="open === item.assignment_id">
+              <p class="small text-secondary mb-0" x-show="!masters.length">Активних майстрів у довіднику немає.</p>
+              <table class="table table-sm align-middle mb-0" x-show="masters.length">
+                <thead>
+                  <tr class="small text-secondary"><th>Майстер</th><th>Підходить</th><th>Нарядів попереду</th><th></th></tr>
+                </thead>
+                <tbody>
+                  <template x-for="m in masters" :key="m.master_id">
+                    <tr>
+                      <td>
+                        <div x-text="m.full_name"></div>
+                        <div class="small text-secondary" x-text="m.phone"></div>
+                      </td>
+                      <td>
+                        <span class="rf-status" :class="m.matches ? 'rf-status--done' : ''"
+                              x-text="m.matches ? 'тип робіт і район' : 'інший профіль'"></span>
+                      </td>
+                      <td x-text="m.active_orders"></td>
+                      <td class="text-end">
+                        <button class="btn btn-outline-primary btn-sm" :disabled="saving" @click="assign(item, m)">Призначити</button>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </template>
+      </div>
+    </section>
+
+    <div class="row g-3 mb-4">
+      <!-- Екрани сервісу Ресурси (docs/plan-pz3.md, задача M6) -->
+      <div class="col-lg-6">
         <div class="rf-placeholder p-4 h-100">
           <div class="d-flex justify-content-between align-items-start mb-2">
             <h2 class="h6 mb-0">Майстри й графіки</h2>
@@ -36,7 +87,7 @@
           <p class="small mb-0">Довідник майстрів: спеціалізації, райони, робочий графік, календар броней.</p>
         </div>
       </div>
-      <div class="col-lg-4">
+      <div class="col-lg-6">
         <div class="rf-placeholder p-4 h-100">
           <div class="d-flex justify-content-between align-items-start mb-2">
             <h2 class="h6 mb-0">Склад</h2>

@@ -9,6 +9,7 @@
   <script defer src="/js/api.js"></script>
   <script defer src="/js/layout.js"></script>
   <script defer src="/js/pages/master.js"></script>
+  <script defer src="/js/pages/master-orders.js"></script>
   <script defer src="/vendor/alpine.min.js"></script>
 </head>
 <body>
@@ -18,13 +19,40 @@
     <p class="text-secondary small mb-4">Три дії майстра: прийняти наряд, відмовитися, закрити роботу.</p>
     <div class="row g-3">
       <div class="col-lg-7">
-        <div class="rf-placeholder p-4 h-100">
-          <div class="d-flex justify-content-between align-items-start mb-2">
-            <h2 class="h6 mb-0">Видані наряди</h2>
-            <span class="badge text-bg-light border rf-task">K8 · Катерина</span>
+        <!-- Наряди майстра — сервіс Призначення (js/pages/master-orders.js) -->
+        <section class="rf-card p-4 h-100" x-data="masterOrders" id="orders">
+          <div class="d-flex justify-content-between align-items-baseline mb-3">
+            <h2 class="h5 mb-0">Видані наряди</h2>
+            <button class="btn btn-link btn-sm p-0" @click="load">Оновити</button>
           </div>
-          <p class="small mb-0">Адреса, опис, час візиту, крайній термін підтвердження; прийняти або відмовитися.</p>
-        </div>
+          <p class="text-secondary mb-0" x-show="loaded && !orders.length">Нарядів поки немає. Новий з'явиться тут, щойно система призначить вам заявку.</p>
+          <template x-for="order in orders" :key="order.id">
+            <article class="rf-order" :data-state="order.state">
+              <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                <span class="rf-status" :class="order.state === 'ISSUED' ? 'rf-status--wait' : 'rf-status--active'"
+                      x-text="order.state === 'ISSUED' ? 'очікує підтвердження' : 'прийнято'"></span>
+                <span class="rf-status rf-status--stop" x-show="order.urgency === 'urgent'">термінова</span>
+                <strong class="ms-auto" x-text="formatWindow(order.slot)"></strong>
+              </div>
+              <div><strong x-text="workTypeName(order.work_type)"></strong>, <span x-text="order.address"></span></div>
+              <div class="small text-secondary mb-2" x-text="districtName(order.district) + ' район'"></div>
+              <p class="mb-2" x-text="order.description"></p>
+              <div x-show="order.state === 'ISSUED'">
+                <p class="small text-secondary mb-2">Підтвердьте до <span x-text="formatTime(order.confirm_deadline)"></span>.</p>
+                <div class="d-flex gap-2" x-show.important="rejecting !== order.id">
+                  <button class="btn btn-primary btn-sm" :disabled="saving" @click="accept(order)">Прийняти</button>
+                  <button class="btn btn-outline-secondary btn-sm" :disabled="saving" @click="startReject(order)">Відмовитися</button>
+                </div>
+                <form class="d-flex gap-2" x-show.important="rejecting === order.id" @submit.prevent="reject(order)">
+                  <input class="form-control form-control-sm" x-model.trim="reason" maxlength="500" required
+                         placeholder="Причина відмови" aria-label="Причина відмови">
+                  <button class="btn btn-primary btn-sm text-nowrap" :disabled="saving">Підтвердити відмову</button>
+                  <button type="button" class="btn btn-link btn-sm" @click="rejecting = null">Скасувати</button>
+                </form>
+              </div>
+            </article>
+          </template>
+        </section>
       </div>
       <div class="col-lg-5">
         <div class="rf-placeholder p-4 h-100">
