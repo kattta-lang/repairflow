@@ -10,6 +10,7 @@
   <script defer src="/js/layout.js"></script>
   <script defer src="/js/pages/dispatcher.js"></script>
   <script defer src="/js/pages/dispatcher-queue.js"></script>
+  <script defer src="/js/pages/dispatcher-resources.js"></script>
   <script defer src="/vendor/alpine.min.js"></script>
 </head>
 <body>
@@ -77,24 +78,77 @@
     </section>
 
     <div class="row g-3 mb-4">
-      <!-- Екрани сервісу Ресурси (docs/plan-pz3.md, задача M6) -->
       <div class="col-lg-6">
-        <div class="rf-placeholder p-4 h-100">
-          <div class="d-flex justify-content-between align-items-start mb-2">
-            <h2 class="h6 mb-0">Майстри й графіки</h2>
-            <span class="badge text-bg-light border rf-task">M6 · Марія</span>
+        <section class="rf-card p-4 h-100" x-data="resourcesSection" id="resources">
+          <div class="d-flex justify-content-between mb-3"><h2 class="h5 mb-0">Майстри й графіки</h2><button class="btn btn-link btn-sm p-0" @click="load">Оновити</button></div>
+          <label class="form-check small mb-2"><input class="form-check-input" type="checkbox" x-model="showInactive">Показати неактивних</label>
+          <div class="table-responsive"><table class="table table-sm align-middle">
+            <thead><tr><th>Майстер</th><th>Профіль</th><th></th></tr></thead><tbody>
+              <template x-for="master in masters.filter((m) => showInactive || m.active)" :key="master.id"><tr>
+                <td><span x-text="master.full_name"></span><div class="small text-secondary" x-text="master.active ? master.phone : 'Неактивний'"></div></td>
+                <td class="small" x-text="master.specializations.map(workTypeName).join(', ')"></td>
+                <td><button class="btn btn-outline-secondary btn-sm" @click="edit(master)">Змінити / графік</button></td>
+              </tr></template>
+            </tbody></table></div>
+          <form class="d-grid gap-2 mb-4" @submit.prevent="save">
+            <h3 class="h6" x-text="editing ? 'Редагувати майстра' : 'Додати майстра'"></h3>
+            <label class="small" for="master-account">Обліковий запис Auth</label>
+            <select id="master-account" class="form-select" x-model="form.id" :disabled="editing" @change="pickAccount" required>
+              <option value="">Оберіть запрошеного майстра</option><template x-for="user in accounts" :key="user.id"><option :value="user.id" x-text="user.email"></option></template>
+            </select>
+            <label class="small" for="master-name">Ім'я</label><input id="master-name" class="form-control" x-model.trim="form.full_name" required maxlength="200">
+            <label class="small" for="master-phone">Телефон</label><input id="master-phone" type="tel" class="form-control" x-model.trim="form.phone" required maxlength="50">
+            <fieldset><legend class="fs-6">Спеціалізації</legend><template x-for="code in workTypes"><label class="form-check form-check-inline small"><input type="checkbox" class="form-check-input" :value="code" x-model="form.specializations"><span x-text="workTypeName(code)"></span></label></template></fieldset>
+            <fieldset><legend class="fs-6">Райони</legend><template x-for="code in districts"><label class="form-check form-check-inline small"><input type="checkbox" class="form-check-input" :value="code" x-model="form.districts"><span x-text="districtName(code)"></span></label></template></fieldset>
+            <label class="form-check small"><input type="checkbox" class="form-check-input" x-model="form.active">Активний</label>
+            <div class="d-flex gap-2"><button class="btn btn-primary btn-sm" :disabled="saving">Зберегти майстра</button><button type="button" class="btn btn-link btn-sm" @click="reset">Новий майстер</button></div>
+          </form>
+          <div x-show="selected">
+            <h3 class="h6">Графік вибраного майстра · Europe/Kyiv</h3>
+            <form @submit.prevent="saveSchedule">
+              <template x-for="day in days" :key="day.weekday"><div class="d-flex gap-2 align-items-center mb-2">
+                <label class="form-check small mb-0"><input class="form-check-input" type="checkbox" x-model="day.enabled"><span x-text="day.name"></span></label>
+                <input type="time" class="form-control form-control-sm" :aria-label="'Початок ' + day.name" x-model="day.start_time" :disabled="!day.enabled" required>
+                <input type="time" class="form-control form-control-sm" :aria-label="'Кінець ' + day.name" x-model="day.end_time" :disabled="!day.enabled" required>
+              </div></template>
+              <button class="btn btn-primary btn-sm mb-3" :disabled="saving">Зберегти графік</button>
+            </form>
+            <form class="d-flex gap-2 mb-2" @submit.prevent="calendar">
+              <input type="date" class="form-control form-control-sm" aria-label="Календар від" x-model="from" required>
+              <input type="date" class="form-control form-control-sm" aria-label="Календар до" x-model="to" required>
+              <button class="btn btn-outline-secondary btn-sm">Календар</button>
+            </form>
+            <template x-for="booking in bookings" :key="booking.id"><p class="small mb-1"><span x-text="formatWindow(booking.slot)"></span> · <span x-text="booking.status === 'reserved' ? 'Заброньовано' : 'Звільнено'"></span></p></template>
           </div>
-          <p class="small mb-0">Довідник майстрів: спеціалізації, райони, робочий графік, календар броней.</p>
-        </div>
+        </section>
       </div>
       <div class="col-lg-6">
-        <div class="rf-placeholder p-4 h-100">
-          <div class="d-flex justify-content-between align-items-start mb-2">
-            <h2 class="h6 mb-0">Склад</h2>
-            <span class="badge text-bg-light border rf-task">M6 · Марія</span>
-          </div>
-          <p class="small mb-0">Залишки, резерви, прихід матеріалів, типові комплекти за типом робіт.</p>
-        </div>
+        <section class="rf-card p-4 h-100" x-data="warehouseSection" id="warehouse">
+          <div class="d-flex justify-content-between mb-3"><h2 class="h5 mb-0">Склад</h2><button class="btn btn-link btn-sm p-0" @click="load">Оновити</button></div>
+          <div class="table-responsive"><table class="table table-sm align-middle">
+            <thead><tr><th>Матеріал</th><th>На складі</th><th>Резерв</th><th>Доступно</th><th>Прихід</th></tr></thead><tbody>
+              <template x-for="item in materials" :key="item.id"><tr>
+                <td><span x-text="item.name"></span><div class="small text-secondary" x-text="item.unit"></div></td>
+                <td x-text="item.on_hand"></td><td x-text="item.reserved"></td><td x-text="item.available"></td>
+                <td><form class="d-flex gap-1" @submit.prevent="receive(item)"><input type="number" min="1" step="1" required class="form-control form-control-sm" :aria-label="'Прихід ' + item.name" x-model="receipts[item.id]"><button class="btn btn-outline-primary btn-sm" :disabled="saving">+</button></form></td>
+              </tr></template>
+            </tbody></table></div>
+          <form class="row g-2 mb-4" @submit.prevent="add">
+            <h3 class="h6">Новий матеріал</h3>
+            <div class="col-6"><label class="small" for="material-name">Назва</label><input id="material-name" class="form-control" x-model.trim="form.name" required maxlength="200"></div>
+            <div class="col-6"><label class="small" for="material-sku">Артикул</label><input id="material-sku" class="form-control" x-model.trim="form.sku" maxlength="100"></div>
+            <div class="col-6"><label class="small" for="material-unit">Одиниця</label><input id="material-unit" class="form-control" x-model.trim="form.unit" required maxlength="50"></div>
+            <div class="col-6"><label class="small" for="material-stock">Початкова кількість</label><input id="material-stock" type="number" min="0" step="1" class="form-control" x-model="form.on_hand" required></div>
+            <div class="col-12"><button class="btn btn-primary btn-sm" :disabled="saving">Додати матеріал</button></div>
+          </form>
+          <h3 class="h6">Типовий комплект</h3>
+          <label class="small" for="kit-type">Тип робіт</label><select id="kit-type" class="form-select mb-2" x-model="kitType" @change="loadKit"><template x-for="code in workTypes"><option :value="code" x-text="workTypeName(code)"></option></template></select>
+          <form @submit.prevent="saveKit">
+            <template x-for="item in materials" :key="item.id"><label class="d-flex gap-2 align-items-center small mb-2"><span class="flex-grow-1" x-text="item.name + ' (' + item.unit + ')'"></span><input type="number" min="0" step="1" class="form-control form-control-sm w-25" x-model="kit[item.id]" :aria-label="'У комплекті: ' + item.name"></label></template>
+            <p class="small text-secondary">Порожнє поле або 0 — матеріал не входить до комплекту.</p>
+            <button class="btn btn-primary btn-sm" :disabled="saving">Зберегти комплект</button>
+          </form>
+        </section>
       </div>
     </div>
 
