@@ -1,0 +1,52 @@
+{
+  "checks": [
+    {
+      "name": "M6: активні майстри й склад завантажилися",
+      "passed": true
+    },
+    {
+      "name": "M6: зміна майстра через форму збережена",
+      "passed": true
+    },
+    {
+      "name": "M6: графік зберігається через форму",
+      "passed": true
+    },
+    {
+      "name": "M6: додавання матеріалу та прихід 5 + 3 = 8",
+      "passed": true
+    },
+    {
+      "name": "M6: комплект збережено через форму",
+      "passed": true
+    },
+    {
+      "name": "A5: район у формі відповідає її даним",
+      "passed": true
+    },
+    {
+      "name": "A5: заявка зі справжньої форми отримала майстра",
+      "passed": true
+    },
+    {
+      "name": "A5: майстер прийняв наряд і бачить телефон клієнта",
+      "passed": true
+    },
+    {
+      "name": "A5: роботу закрито, клієнт бачить кінцевий статус",
+      "passed": true
+    },
+    {
+      "name": "Нові екрани: немає помилок JavaScript або CSP",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "dispatcher-masters.png",
+    "dispatcher-warehouse.png",
+    "client-assigned.png",
+    "master-in-progress.png",
+    "client-closed.png"
+  ]
+}

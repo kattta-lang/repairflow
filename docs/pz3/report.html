@@ -1,0 +1,620 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>RepairFlow · ПЗ3</title><style>
+@page { size: A4; margin: 18mm 17mm; }
+body { font: 10.5pt/1.45 Arial, sans-serif; color: #172554; }
+h1 { font-size: 23pt; line-height: 1.15; margin-bottom: 18pt; }
+h2 { font-size: 15pt; margin-top: 20pt; border-bottom: 2pt solid #eab308; }
+h3 { font-size: 12pt; } h1,h2,h3 { break-after: avoid; }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 10pt 0; }
+th,td { border: 1px solid #cbd5e1; padding: 5pt; vertical-align: top; }
+th { background: #eff6ff; } tr { break-inside: avoid; }
+code { font-family: Consolas, monospace; font-size: 8.8pt; overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; background: #f1f5f9; padding: 9pt; }
+img { max-width: 100%; max-height: 235mm; object-fit: contain; }
+p:has(img) { text-align: center; break-inside: avoid; }
+a { color: #1d4ed8; } .pagebreak { break-before: page; }
+</style></head><body><h1>RepairFlow — матеріали до звіту з практичної роботи №3</h1>
+<p><strong>Дисципліна:</strong> «Мікросервісна архітектура та розподілені системи».<br>
+<strong>Тема:</strong> реалізація обов'язкових функцій сервісів та наскрізна інтеграція.<br>
+<strong>Дата перевірки:</strong> 25 листопада 2026 року.<br>
+<strong>Інтеграційна гілка:</strong> <code>integration/pz3</code>, локальна папка <code>repairflow-pz3</code>.</p>
+<h2>1. Мета та фактичний результат</h2>
+<p>RepairFlow обробляє заявки на виїзний ремонт: клієнт описує проблему,
+система підбирає майстра, резервує його час і матеріали, майстер приймає
+та закриває роботу. Якщо операція не вдалася, Saga виконує компенсації.</p>
+<p>Завершено A1–A6 Requests Service і M1–M7 Resources Service. Вони локально
+інтегровані з наявними Auth, Assignment та спільним каркасом Катерини з
+<code>origin/main</code> (<code>e47677a</code>). Усі S1–S5 пройшли на справжньому стеку через
+шлюз, без підміни міжсервісних відповідей. Нові етапи не опубліковано:
+push і Pull Request очікують окремого дозволу.</p>
+<table>
+<thead>
+<tr>
+<th>Завдання</th>
+<th>Реалізований результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td><code>request</code>, <code>request_history</code>, обмеження та індекси</td>
+</tr>
+<tr>
+<td>A6</td>
+<td>Чиста статусна модель; 238 unit-тестів</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>Створення, власний список, картка заявки; <code>request.created</code></td>
+</tr>
+<tr>
+<td>A3</td>
+<td>П'ять обробників Assignment; історія, спроби, захист від повторів</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>Скасування та закриття з перевіркою власника й статусу</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>Форма й список клієнта; контакти та закриття роботи майстром</td>
+</tr>
+<tr>
+<td>M1</td>
+<td>Майстри, графіки, броні, склад, комплекти, резерви, <code>closed_attempt</code></td>
+</tr>
+<tr>
+<td>M2</td>
+<td>API майстрів і графіка, версії та повний <code>master.updated</code></td>
+</tr>
+<tr>
+<td>M7</td>
+<td>Чистий вибір найранішого часу; перевірка повного дефіциту</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>Бронювання та звільнення часу, запізнілі й конкурентні команди</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>Прихід, комплекти, резервування, звільнення й списання матеріалів</td>
+</tr>
+<tr>
+<td>M5</td>
+<td>Повторюваний API seed: шість майстрів, графіки, клієнт, три комплекти</td>
+</tr>
+<tr>
+<td>M6</td>
+<td>Довідник, редагування графіка, календар і склад диспетчера</td>
+</tr>
+</tbody>
+</table>
+<p>Відповідальність у команді: Андрій — Requests, Марія — Resources,
+Катерина — Auth, Assignment і спільна основа. Публікація змін Resources
+потребує погодження з власницею сервісу або тімлідом.</p>
+<h2>2. Архітектура ПЗ3</h2>
+<p><img alt="Фактична архітектура локальної інтеграції ПЗ3" src="architecture.svg" /></p>
+<p>Frontend — спільний вебінтерфейс Bootstrap та Alpine. Nginx пропускає
+публічні API, але закриває <code>/internal/messages</code>, <code>/dev/</code> і метрики.
+Auth видає JWT RS256; кожен сервіс перевіряє підпис, строк дії, issuer,
+audience та роль за JWKS. На кожну бізнес-дію запит до Auth не потрібен.</p>
+<p>Requests володіє заявкою, її контактами та історією. Assignment обирає
+кандидатів і координує Saga. Resources володіє профілями майстрів, їхнім
+часом та складом. Сервіси не імпортують код один одного й не звертаються
+до чужих баз. UUID користувачів та майстрів не є міжсервісними FK.</p>
+<p>На ПЗ3 обмін виконує наявний <code>HttpTransport</code>: транзакційний outbox →
+HTTP POST на внутрішній маршрут отримувача. Брокер RabbitMQ запущено
+наявним Compose, але бізнес-публікація та споживання через AMQP — ПЗ4.
+Таймаути підтвердження через Celery також не належать до ПЗ3.</p>
+<p>Повний локальний стек містить чотири сервіси й чотири PostgreSQL,
+Frontend, RabbitMQ, Redis, Prometheus і Grafana. Перевірено Python
+<strong>3.12.16</strong>, PostgreSQL <strong>16.16</strong> з незміненого <code>postgres:16-alpine</code>.
+Версії залежностей, Compose і згенерований <code>app/core/</code> не змінювалися.</p>
+<h2>3. База даних Requests</h2>
+<p>Повна схема та правила наведені в <a href="../requests-service.md">requests-service.md</a>.
+Міграція A1 збережена; стан завершених спроб додає нова <code>002</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Таблиця / поля</th>
+<th>Типи та обмеження</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>request.id</code>, <code>client_id</code>, <code>correlation_id</code></td>
+<td>UUID; id — PK, решта NOT NULL; зовнішніх FK немає</td>
+</tr>
+<tr>
+<td><code>work_type</code>, <code>urgency</code>, <code>district</code></td>
+<td>TEXT NOT NULL; CHECK на спільні значення контракту</td>
+</tr>
+<tr>
+<td><code>address</code>, <code>address_key</code>, <code>description</code>, <code>contact_phone</code></td>
+<td>TEXT NOT NULL; опис до 2000 символів; адреса також зберігається нормалізованою</td>
+</tr>
+<tr>
+<td><code>contact_name</code></td>
+<td>TEXT NULL</td>
+</tr>
+<tr>
+<td><code>preferred_from</code>, <code>preferred_to</code></td>
+<td>TIMESTAMPTZ NOT NULL; кінець пізніше за початок</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>TEXT NOT NULL; п'ять статусів</td>
+</tr>
+<tr>
+<td><code>escalated</code>, <code>escalation_reason</code></td>
+<td>BOOLEAN NOT NULL default false; причина з п'яти значень або NULL</td>
+</tr>
+<tr>
+<td><code>assignment_id</code>, <code>master_id</code>, <code>master_name</code>, <code>master_phone</code></td>
+<td>UUID / TEXT NULL; локальна копія призначення без зовнішніх FK</td>
+</tr>
+<tr>
+<td><code>attempt</code></td>
+<td>INT NOT NULL default 0, CHECK ≥ 0</td>
+</tr>
+<tr>
+<td><code>attempt_finished</code>, <code>order_received</code></td>
+<td>BOOLEAN NOT NULL default false; міграція <code>002</code></td>
+</tr>
+<tr>
+<td><code>slot_from</code>, <code>slot_to</code></td>
+<td>TIMESTAMPTZ NULL</td>
+</tr>
+<tr>
+<td><code>cancelled_by</code></td>
+<td>TEXT NULL; client або dispatcher</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>updated_at</code>, <code>closed_at</code></td>
+<td>TIMESTAMPTZ; closed_at може бути NULL</td>
+</tr>
+<tr>
+<td><code>request_history</code></td>
+<td>BIGSERIAL PK; request_id — локальний FK; попередній/новий статус, причина, actor, actor_id, message_id, correlation_id, JSONB detail, час</td>
+</tr>
+<tr>
+<td><code>outbox</code>, <code>processed_message</code>, <code>schema_migrations</code></td>
+<td>Спільний каркас: доставка, дедуплікація та контроль застосованих SQL-файлів</td>
+</tr>
+</tbody>
+</table>
+<p>Індекси: клієнт і час створення; статус, район і тип робіт; активні заявки
+майстра; нормалізована адреса; історія за заявкою та часом. Пошуковий API
+за адресою та складні фільтри залишаються на ПЗ4.</p>
+<p>Міграції запускаються каркасом під advisory lock. Застосований файл має
+контрольну суму; нова зміна схеми оформлюється наступним SQL-файлом.
+Обробник читає заявку через <code>SELECT FOR UPDATE</code>, зберігає весь стан та
+історію в одній транзакції. Прапорець завершення спроби не губиться після
+повернення в <code>new</code> або після перезапуску процесу.</p>
+<h2>4. Статусна модель</h2>
+<table>
+<thead>
+<tr>
+<th>Тригер</th>
+<th>Правило</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Створення клієнтом</td>
+<td>→ <code>new</code>, attempt 0</td>
+</tr>
+<tr>
+<td><code>order.issued</code></td>
+<td>Активна спроба: <code>new</code> → <code>assigned</code>; копіюються майстер і слот</td>
+</tr>
+<tr>
+<td><code>assignment.accepted</code></td>
+<td><code>new</code> / <code>assigned</code> → <code>in_progress</code>, зокрема до надходження наряду</td>
+</tr>
+<tr>
+<td>Пізніший наряд після прийняття</td>
+<td>Доповнює контакти й слот; статус лишається <code>in_progress</code></td>
+</tr>
+<tr>
+<td><code>assignment.rejected</code>, <code>assignment.expired</code></td>
+<td><code>new</code> / <code>assigned</code> → <code>new</code>; завершують спробу, очищують копію майстра й час</td>
+</tr>
+<tr>
+<td>Наряд або прийняття завершеної спроби</td>
+<td>Ігноруються, навіть якщо відмова надійшла першою</td>
+</tr>
+<tr>
+<td>Пізня відмова вже прийнятої роботи</td>
+<td>Ігнорується; <code>in_progress</code> не відкочується</td>
+</tr>
+<tr>
+<td><code>assignment.failed</code></td>
+<td>Для <code>new</code> вмикає ескалацію; <code>attempts</code> — поточний номер спроби</td>
+</tr>
+<tr>
+<td>Новіша спроба</td>
+<td>Скидає попереднє призначення та ознаки тієї спроби</td>
+</tr>
+<tr>
+<td>Старіша подія або семантичний повтор</td>
+<td>Не змінює заявку; історія <code>ignored</code></td>
+</tr>
+<tr>
+<td>Скасування</td>
+<td>Власник-клієнт: new / assigned; диспетчер: будь-який незавершений статус</td>
+</tr>
+<tr>
+<td>Закриття</td>
+<td>Лише призначений майстер і лише <code>in_progress</code> → <code>closed</code></td>
+</tr>
+<tr>
+<td><code>closed</code>, <code>cancelled</code></td>
+<td>Незмінні завершені статуси</td>
+</tr>
+</tbody>
+</table>
+<p>Повтор за тим самим message ID відкидає каркас у <code>processed_message</code>.
+Повтор із новим ID додатково перевіряє доменна модель. Подія тієї самої
+спроби з іншим нарядом або майстром не підміняє дані заявки.</p>
+<h2>5. База даних та алгоритми Resources</h2>
+<p>Повна схема: <a href="../resources-service.md">resources-service.md</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Таблиця</th>
+<th>Призначення та ключові гарантії</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>master</code></td>
+<td>UUID PK, контакти, масиви спеціалізацій і районів, active, version</td>
+</tr>
+<tr>
+<td><code>work_schedule</code></td>
+<td>PK (master_id, weekday), FK на master; місцевий час Europe/Kyiv; кінець пізніше за початок</td>
+</tr>
+<tr>
+<td><code>slot_booking</code></td>
+<td>UUID PK; UNIQUE (assignment_id, attempt); FK master; TSTZRANGE <code>[from,to)</code>; reserved / released</td>
+</tr>
+<tr>
+<td><code>material</code></td>
+<td>UUID PK, UNIQUE sku, on_hand ≥ 0, reserved ≥ 0, reserved ≤ on_hand</td>
+</tr>
+<tr>
+<td><code>work_kit</code></td>
+<td>PK (work_type, material_id), FK material, quantity &gt; 0</td>
+</tr>
+<tr>
+<td><code>material_reservation</code></td>
+<td>UUID PK; UNIQUE (assignment_id, attempt); request_id без зовнішнього FK; reserved / released / consumed</td>
+</tr>
+<tr>
+<td><code>material_reservation_item</code></td>
+<td>PK (reservation_id, material_id); два локальні FK; quantity &gt; 0</td>
+</tr>
+<tr>
+<td><code>closed_attempt</code></td>
+<td>PK (assignment_id, attempt, resource); захист від запізнілого резервування</td>
+</tr>
+</tbody>
+</table>
+<p><code>btree_gist</code> і <code>EXCLUDE</code> забороняють накладання активних броней одного
+майстра. Сусідні інтервали дозволені. Алгоритм формує варіанти з кроком
+30 хв від початку бажаного вікна, перевіряє графік і активні броні.
+Обирається найраніший час <strong>серед усіх</strong> кандидатів; порядок кандидатів
+розв'язує лише нічию. При конкурентному конфлікті INSERT відкочується
+до savepoint і перевіряється наступний варіант.</p>
+<p>Матеріали блокуються через FOR UPDATE в порядку id. Спершу перевіряється
+весь комплект; при дефіциті не резервується нічого. Звільнення зменшує
+reserved. Закриття роботи зменшує і on_hand, і reserved та переводить
+резерв у consumed. Повторне закриття або звільнення списаного резерву
+не змінює залишки. Команди однієї спроби й ресурсу додатково узгоджені
+транзакційним advisory lock, включно зі звільненням до появи резерву.</p>
+<h2>6. API та права доступу</h2>
+<table>
+<thead>
+<tr>
+<th>Сервіс / маршрут</th>
+<th>Доступ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Requests POST <code>/requests</code></td>
+<td>client</td>
+</tr>
+<tr>
+<td>Requests GET <code>/requests/my</code></td>
+<td>client, лише власні записи</td>
+</tr>
+<tr>
+<td>Requests GET <code>/requests/{id}</code></td>
+<td>власник; диспетчер; призначений майстер лише для assigned / in_progress</td>
+</tr>
+<tr>
+<td>Requests POST <code>/requests/{id}/cancel</code></td>
+<td>власник до початку робіт; диспетчер до завершення</td>
+</tr>
+<tr>
+<td>Requests POST <code>/requests/{id}/close</code></td>
+<td>призначений майстер, лише in_progress</td>
+</tr>
+<tr>
+<td>Resources GET / POST <code>/masters</code>, PATCH <code>/masters/{id}</code></td>
+<td>dispatcher</td>
+</tr>
+<tr>
+<td>Resources PUT <code>/masters/{id}/schedule</code></td>
+<td>dispatcher</td>
+</tr>
+<tr>
+<td>Resources GET <code>/masters/{id}/calendar?from=&amp;to=</code></td>
+<td>dispatcher або сам майстер</td>
+</tr>
+<tr>
+<td>Resources GET / POST <code>/materials</code>, POST <code>/materials/{id}/receipts</code></td>
+<td>dispatcher</td>
+</tr>
+<tr>
+<td>Resources GET / PUT <code>/work-kits/{work_type}</code></td>
+<td>dispatcher</td>
+</tr>
+<tr>
+<td>Assignment <code>/my/assignments</code>, accept / reject</td>
+<td>майстер свого наряду; реалізацію Катерини збережено</td>
+</tr>
+<tr>
+<td>Assignment <code>/queue</code>, candidates, manual</td>
+<td>dispatcher; реалізацію Катерини збережено</td>
+</tr>
+<tr>
+<td><code>/internal/messages</code></td>
+<td>лише внутрішня мережа, шлюз повертає 404</td>
+</tr>
+</tbody>
+</table>
+<p>Сервіси повторно перевіряють права на сервері. Коди: 401 — немає
+дійсної сесії; 403 — бракує прав; 404 — об'єкт відсутній; 409 —
+заборонена дія в поточному стані або дублікат довідника; 422 — невалідні
+дані. Формат помилки містить error, message та correlation_id.</p>
+<p>Контакти клієнта не потрапляють у міжсервісні події. Майстер втрачає
+доступ до картки після скасування, закриття чи перепризначення. Токени
+не зберігаються в коді або звіті; access-токен у браузері живе в пам'яті,
+refresh — у HttpOnly cookie. Локальний <code>.env</code> виключений із Git.</p>
+<h2>7. Повідомлення та транзакції</h2>
+<p>Основний ланцюжок:</p>
+<pre><code class="language-text">Requests   -- request.created --&gt; Assignment
+Assignment -- reserve.slot --&gt; Resources
+Resources  -- slot.reserved --&gt; Assignment
+Assignment -- reserve.materials --&gt; Resources
+Resources  -- materials.reserved --&gt; Assignment
+Assignment -- order.issued --&gt; Requests
+Assignment -- assignment.accepted --&gt; Requests
+Requests   -- request.closed --&gt; Resources
+</code></pre>
+<p>Компенсації використовують <code>release.slot</code> і <code>release.materials</code> та
+підтвердження <code>slot.released</code>, <code>materials.released</code>. Assignment чекає
+підтверджень перед новою спробою чи завершенням саги. Ескалація передається
+через <code>assignment.failed</code>, скасування — через <code>request.cancelled</code>.
+Зміни довідника публікуються як повний <code>master.updated</code> із версією.</p>
+<p>Для API: зміна бізнес-даних + історія + outbox — одна транзакція.
+Для отримувача: processed_message + зміни + відповідні вихідні події —
+одна транзакція. Неправильне повідомлення дає 422 й відкочує також
+маркер дедуплікації. Збій мережі або 5xx повторюється наявним relay.
+Доставка допускає повтори; гарантія «рівно один раз» не заявляється.</p>
+<p>Кожна заявка має correlation ID створення. Подальші бізнес-події зберігають
+його; для S1–S5 це перевірено за логами Auth, Requests, Assignment та
+Resources. Фактичні рядки наведено в <code>results/correlation.log</code>.</p>
+<div class="pagebreak"></div>
+
+<h2>8. Реальні екрани</h2>
+<p>Скриншоти отримано headless Chrome зі справжнього локального стека.
+Форма клієнта, прийняття наряду, закриття роботи, редагування майстра,
+графік, прихід і комплект перевірені браузерними діями. Зображення не
+генерувалися й не редагувалися. Усі контакти демонстраційні.</p>
+<h3>Клієнт: заявку створено та майстра призначено</h3>
+<p><img alt="Клієнт: призначена заявка" src="screenshots/client-assigned.png" /></p>
+<div class="pagebreak"></div>
+
+<h3>Майстер: прийнята робота та контакт клієнта</h3>
+<p><img alt="Майстер: робота in_progress" src="screenshots/master-in-progress.png" /></p>
+<h3>Клієнт: роботу закрито</h3>
+<p><img alt="Клієнт: закрита заявка" src="screenshots/client-closed.png" /></p>
+<div class="pagebreak"></div>
+
+<h3>Диспетчер: майстри та робочий графік</h3>
+<p><img alt="Довідник майстрів і графік" src="screenshots/dispatcher-masters.png" /></p>
+<div class="pagebreak"></div>
+
+<h3>Диспетчер: склад, прихід і комплект</h3>
+<p><img alt="Склад та комплекти" src="screenshots/dispatcher-warehouse.png" /></p>
+<p>Поряд із seed-даними видно власні записи автоматизованих перевірок.
+Вони збережені для аудиту; робочі бази й томи не очищувалися.</p>
+<h2>9. Результати тестування</h2>
+<table>
+<thead>
+<tr>
+<th>Набір</th>
+<th style="text-align: right;">Пройшло</th>
+<th style="text-align: right;">Помилки</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Requests: міграції, модель, API, повідомлення, каркас</td>
+<td style="text-align: right;">367</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Resources: міграції, M7, API, резерви, конкуренція, каркас</td>
+<td style="text-align: right;">174</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Auth: власна логіка та каркас</td>
+<td style="text-align: right;">106</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Assignment: Saga, API та каркас</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Наскрізні: S1–S5 та перевірки етапу 0</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td><strong>Разом виконань pytest</strong></td>
+<td style="text-align: right;"><strong>764</strong></td>
+<td style="text-align: right;"><strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Число 764 включає спільні тести каркаса, виконані окремо для кожного
+сервісу. 238 unit-тестів A6 уже входять у 367 Requests; вони не додані
+повторно. Окремо пройшло 21 перевірку спільного браузерного сценарію
+та 10 перевірок нових екранів. <code>sync_template.py --check</code>, перевірки
+синтаксису JavaScript, Compose config і Git diff також успішні.</p>
+<table>
+<thead>
+<tr>
+<th>Сценарій</th>
+<th>Що фактично перевірено</th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>new → assigned; Saga ISSUED; контакти майстра, бронь і резерв 2 одиниць</td>
+<td>Пройшов</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>прийняття → in_progress → closed; on_hand 20 → 18, reserved → 0</td>
+<td>Пройшов</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>потреба 25 при залишку 20; слот звільнено, ескалація insufficient_stock; прихід 10; ручна спроба 2 успішна</td>
+<td>Пройшов</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>відмова; старий слот звільнено; спроба 2 іншому майстру; зарезервовано 2, а не 4</td>
+<td>Пройшов</td>
+</tr>
+<tr>
+<td>S5</td>
+<td>клієнт скасовує assigned; обидва резерви звільнено; Saga CANCELLED</td>
+<td>Пройшов</td>
+</tr>
+</tbody>
+</table>
+<p><code>results/scenarios.json</code> містить реальні UUID та correlation ID останнього
+прогону. Це знімки на момент перевірки. У finally тести скасовують власні
+незавершені заявки, деактивують власних майстрів і відновлюють комплект;
+тому поточний статус тестової заявки пізніше може бути cancelled.
+Закриті заявки та історія залишаються. Дані інших операцій не видаляються.</p>
+<p>JUnit-файли: <code>results/requests.xml</code>, <code>resources.xml</code>, <code>auth.xml</code>,
+<code>assignment.xml</code>, <code>e2e.xml</code>. Браузерні докази: <code>browser-core.txt</code> і
+<code>browser-pz3.json</code>. Результати сформовані фактичними запусками.</p>
+<h2>10. Відтворення та демонстрація</h2>
+<p>Працювати з <code>C:\Study\VisualStudio\Works\MAD\repairflow-pz3</code>.
+Локальний <code>.env</code> уже підготовлений: чинні паролі наявних баз збережено,
+для решти інфраструктури згенеровано окремі тестові значення.
+Під час перенесення на інший комп'ютер створити власний <code>.env</code> із
+<code>.env.example</code>, не копіювати до Git секрети й не замінювати паролі
+вже створених PostgreSQL-томів випадковими новими значеннями.</p>
+<pre><code class="language-powershell">docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+docker cp scripts/seed.py rf-auth:/tmp/repairflow-seed.py
+docker compose exec -T auth python /tmp/repairflow-seed.py
+</code></pre>
+<p>Копіювання файлу зберігає UTF-8 у PowerShell 5.1. Seed можна повторювати:
+він не обнуляє залишки й не дублює записи. <code>AUTH_DEV_LOGIN_ENABLED=true</code>
+потрібний лише для локальних тестів і демонстрації. Шлюз не відкриває цей
+маршрут назовні. Для справжнього Google OAuth додати наданий командою
+<code>GOOGLE_CLIENT_ID</code> і перезапустити Auth. Живий Google-вхід у цьому
+середовищі не перевірявся; тестові сесії видає реальний Auth.</p>
+<p>Відкрити окремі демонстраційні вікна Chrome:</p>
+<pre><code class="language-powershell">node scripts/open_demo.mjs client
+node scripts/open_demo.mjs dispatcher
+node scripts/open_demo.mjs master1
+</code></pre>
+<p>Для майстрів доступні <code>master1</code> … <code>master6</code>. Імена: Олена Коваль,
+Іван Бондар, Марія Мельник, Петро Шевченко, Анна Ткаченко, Олег Романенко.
+Перші двоє — електрика, наступні — сантехніка, останні — побутова техніка.
+Обрати потрібного майстра за іменем у картці клієнта. Скрипт передає
+HttpOnly cookie лише локальному Chrome і не друкує секретів.
+Після показу вийти із сесій та закрити демонстраційні вікна.</p>
+<p>Порядок захисту: показати <code>/status.html</code>; створити заявку з вікном не
+коротшим за дві години в межах 08:00–18:00; дочекатися призначення;
+прийняти наряд потрібним майстром; показати контакт клієнта; закрити
+роботу; показати кінцевий статус і зменшення складського залишку.
+Компенсації та ручне призначення показує автоматизований S3–S5.</p>
+<p>Перевірки запускати послідовно; e2e та браузерний сценарій тимчасово
+редагують комплект і не повинні працювати паралельно:</p>
+<pre><code class="language-powershell">docker compose --profile test run --rm --build requests-test
+docker compose --profile test run --rm --build resources-test
+docker compose --profile test run --rm --build auth-test
+docker compose --profile test run --rm --build assignment-test
+docker compose --profile test run --rm --build e2e
+python -B scripts/sync_template.py --check
+node scripts/check_frontend.mjs
+node scripts/check_pz3.mjs
+</code></pre>
+<p>Зупинка зі збереженням даних: <code>docker compose stop</code>. Відновлення:
+<code>docker compose start</code>. Команди видалення томів для цього результату
+не потрібні. Після перевірок стек залишено запущеним.</p>
+<h2>11. Стан Git та межі готовності</h2>
+<table>
+<thead>
+<tr>
+<th>Гілка / коміт</th>
+<th>Зміст</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ak/A1-migrations · <code>1b9e0c4</code></td>
+<td>Опублікований A1, без змін</td>
+</tr>
+<tr>
+<td>mb/M1-migrations · <code>5566ce0</code></td>
+<td>Опублікований M1, без змін</td>
+</tr>
+<tr>
+<td>ak/A6-status-model · <code>63c5b8f</code></td>
+<td>Локально збережений A6</td>
+</tr>
+<tr>
+<td>ak/pz3-requests · <code>47b6926</code>, <code>24f0a8d</code>, <code>cf90193</code></td>
+<td>A6, API / обробники, екрани</td>
+</tr>
+<tr>
+<td>mb/pz3-resources · <code>519c3e1</code>, <code>fd27561</code></td>
+<td>API / алгоритми / тести, seed / екрани</td>
+</tr>
+<tr>
+<td>integration/pz3 · <code>ee3bfb4</code></td>
+<td>Локальні merge-коміти, інтеграційні перевірки, виправлення браузерного прогону</td>
+</tr>
+</tbody>
+</table>
+<p><code>main</code> і <code>feature/requests</code> лишилися на <code>f04696a</code>; опубліковані A1 і M1
+не переписані. Їхні первинні SQL-файли не змінені. Старий тест A1 лише
+доповнено очікуванням нових колонок і номера міграції в робочій гілці.
+Інші сервіси та згенерований каркас не редагувалися. У спільному
+браузерному скрипті виправлено лише очищення сесії та завершення Chrome,
+щоб повторні запуски не використовували старі cookie.</p>
+<p>Функціональні критерії ПЗ3 виконані. До командної здачі залишаються
+рев'ю та дозволена публікація локальних змін, оформлення титульної сторінки
+за вимогами університету і, якщо демонстрація має використовувати Google,
+налаштування справжнього Client ID. RabbitMQ transport, Celery-таймаути,
+пошук Requests та інші необов'язкові функції ПЗ4 не входять у цей результат.</p></body></html>

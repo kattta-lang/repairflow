@@ -25,7 +25,7 @@ await new Promise((resolve) => server.close(resolve));
 const chrome = spawn(process.env.CHROME || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", [
   `--remote-debugging-port=${port}`, `--user-data-dir=${join(tmpdir(), "rf-demo-" + Date.now())}`,
   "--no-first-run", "--lang=uk-UA", "about:blank",
-], { stdio: "ignore" });
+], { stdio: "ignore", detached: true });
 let target;
 for (let i = 0; i < 60; i++) {
   try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === "page"); } catch {}
@@ -52,4 +52,5 @@ await send("Network.setCookie", { name: "rf_refresh", value: cookie, url: base +
   httpOnly: true, secure: true, sameSite: "Strict" });
 await send("Page.navigate", { url: base + path });
 ws.close();
+chrome.unref();
 console.log(`Відкрито локальну демо-сесію: ${email}. Після демонстрації вийдіть із сесії та закрийте це вікно Chrome.`);

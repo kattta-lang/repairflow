@@ -1,0 +1,57 @@
+[
+  {
+    "scenario": "S1",
+    "request_id": "2f412bc9-bb58-4bf5-9913-e2e407d3f3cd",
+    "assignment_id": "e80dc8d5-00cd-4282-9c05-f2c9272c62e6",
+    "correlation_id": "3f906c95-6081-4da3-8969-b18ac2dac906",
+    "status": "assigned",
+    "attempt": 1,
+    "saga": "ISSUED",
+    "slot": "reserved",
+    "materials_reserved": 2
+  },
+  {
+    "scenario": "S2",
+    "request_id": "2d7c8330-36d1-41e5-9efd-7ad38a5e3cf2",
+    "assignment_id": "d9ea8e67-e97e-48d4-a1f2-0ce0abf382ae",
+    "correlation_id": "f0d3b01d-6908-4b2c-95e1-40c04bdf9a8a",
+    "status": "closed",
+    "attempt": 1,
+    "on_hand": 18,
+    "reserved": 0
+  },
+  {
+    "scenario": "S3",
+    "request_id": "c80b68cb-f111-400b-a04f-6ec84a442633",
+    "assignment_id": "0266817f-a571-43cb-b74b-6f4c518326a3",
+    "correlation_id": "3ce9d3c9-d231-4d80-9655-a6b08d382d05",
+    "status": "assigned",
+    "attempt": 2,
+    "compensated": true,
+    "replenished": true,
+    "manually_issued": true
+  },
+  {
+    "scenario": "S4",
+    "request_id": "5f704ceb-c090-48b1-bce7-dab89c0d78bf",
+    "assignment_id": "e62b71c9-063d-4dc1-ae50-04014a16182a",
+    "correlation_id": "eb99d486-ed44-4ac1-967c-9042abc71669",
+    "status": "assigned",
+    "attempt": 2,
+    "previous_master": "2d3d57bb-fb19-470a-aea1-281943db8f60",
+    "master": "79e262a4-ec43-4254-9a4d-7f07582780c3",
+    "old_slot": "released",
+    "materials_reserved": 2
+  },
+  {
+    "scenario": "S5",
+    "request_id": "455ef822-6a6a-4bfd-bece-41c9543c32e2",
+    "assignment_id": "79d436ce-2d45-40cf-b165-c2470456a575",
+    "correlation_id": "9f4b545e-8271-4409-8ee4-c39cc30f4a57",
+    "status": "cancelled",
+    "attempt": 1,
+    "saga": "CANCELLED",
+    "slot": "released",
+    "materials_reserved": 0
+  }
+]

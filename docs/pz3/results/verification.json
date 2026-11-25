@@ -1,0 +1,86 @@
+{
+  "verified_at": "2026-11-25T10:33:18.484779+00:00",
+  "branch": "integration/pz3",
+  "checked_code_commit": "ee3bfb4a11ab2b6e8ec56a423549f9bb693e77fb",
+  "protected_branches": {
+    "main": "f04696a6b4de2ae78f5e318aafa2c435e923d408",
+    "feature/requests": "f04696a6b4de2ae78f5e318aafa2c435e923d408",
+    "ak/A1-migrations": "1b9e0c45d5c79fd6403447c526521c30ccd53b97",
+    "mb/M1-migrations": "5566ce02f1025ddd1b01e8f8348252a1d4c16575"
+  },
+  "original_migrations_unchanged": true,
+  "shared_framework_and_other_services_unchanged": true,
+  "pytest": {
+    "requests": {
+      "passed": 367,
+      "failed": 0,
+      "skipped": 0
+    },
+    "resources": {
+      "passed": 174,
+      "failed": 0,
+      "skipped": 0
+    },
+    "auth": {
+      "passed": 106,
+      "failed": 0,
+      "skipped": 0
+    },
+    "assignment": {
+      "passed": 100,
+      "failed": 0,
+      "skipped": 0
+    },
+    "e2e": {
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "pytest_total": 764,
+  "browser": {
+    "core": 21,
+    "pz3": 10
+  },
+  "scenarios": {
+    "S1": "passed; correlation ID in all four services",
+    "S2": "passed; correlation ID in all four services",
+    "S3": "passed; correlation ID in all four services",
+    "S4": "passed; correlation ID in all four services",
+    "S5": "passed; correlation ID in all four services"
+  },
+  "runtime": {
+    "auth": {
+      "healthy": true,
+      "outbox": {
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    "requests": {
+      "healthy": true,
+      "outbox": {
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    "resources": {
+      "healthy": true,
+      "outbox": {
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    "assignment": {
+      "healthy": true,
+      "outbox": {
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  },
+  "pdf": {
+    "bytes": 720320,
+    "pages": 14
+  }
+}

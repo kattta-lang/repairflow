@@ -145,3 +145,12 @@ make down      # зупинити                    docker compose down
 make clean     # зупинити й видалити дані    docker compose down -v
 make sync      # шаблон → усі сервіси        python scripts/sync_template.py
 ```
+
+## Локальний результат ПЗ3
+
+В інтеграційній гілці `integration/pz3` завершено A1–A6 Requests та M1–M7
+Resources і перевірено S1–S5 разом із Auth та Assignment.
+[Матеріали звіту та демонстрація](docs/pz3/report.md),
+[PDF](docs/pz3/RepairFlow-PZ3.pdf), [фактичні результати](docs/pz3/results/).
+Команди тестування й демонстраційного входу наведені у звіті. Нові зміни
+поки збережені локально; push та PR потребують окремого дозволу.

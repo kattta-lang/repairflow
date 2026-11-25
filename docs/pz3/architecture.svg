@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="590" viewBox="0 0 1100 590">
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6" fill="#334155"/></marker></defs>
+  <rect width="1100" height="590" fill="#f8fafc"/>
+  <g font-family="Arial,sans-serif" font-size="17" fill="#172554" text-anchor="middle">
+    <rect x="350" y="15" width="400" height="55" rx="10" fill="#facc15" stroke="#172554"/><text x="550" y="49">Frontend · Bootstrap / Alpine</text>
+    <path d="M550 70 V95" stroke="#334155" marker-end="url(#arrow)"/>
+    <rect x="350" y="100" width="400" height="55" rx="10" fill="#e2e8f0" stroke="#172554"/><text x="550" y="134">Nginx · localhost:8080 · HTTP API</text>
+    <path d="M550 155 V180 M140 180 H960 M140 180 V205 M410 180 V205 M690 180 V205 M960 180 V205" fill="none" stroke="#334155"/>
+    <rect x="30" y="205" width="220" height="70" rx="10" fill="#e2e8f0" stroke="#334155"/><text x="140" y="236">Auth</text><text x="140" y="259" font-size="14">JWT RS256 / JWKS</text>
+    <rect x="300" y="205" width="220" height="70" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="3"/><text x="410" y="236">Requests · FastAPI</text><text x="410" y="259" font-size="14">Заявки та їхні статуси</text>
+    <rect x="580" y="205" width="220" height="70" rx="10" fill="#e2e8f0" stroke="#334155"/><text x="690" y="236">Assignment</text><text x="690" y="259" font-size="14">Координатор Saga</text>
+    <rect x="850" y="205" width="220" height="70" rx="10" fill="#dcfce7" stroke="#15803d"/><text x="960" y="236">Resources</text><text x="960" y="259" font-size="14">Майстри, час, склад</text>
+    <path d="M140 275 V310 M410 275 V310 M690 275 V310 M960 275 V310" stroke="#334155" marker-end="url(#arrow)"/>
+    <g font-size="16"><rect x="30" y="315" width="220" height="45" rx="15" fill="white" stroke="#334155"/><text x="140" y="343">PostgreSQL · auth</text>
+    <rect x="300" y="315" width="220" height="45" rx="15" fill="#dbeafe" stroke="#1d4ed8" stroke-width="3"/><text x="410" y="343">PostgreSQL · requests</text>
+    <rect x="580" y="315" width="220" height="45" rx="15" fill="white" stroke="#334155"/><text x="690" y="343">PostgreSQL · assignment</text>
+    <rect x="850" y="315" width="220" height="45" rx="15" fill="white" stroke="#15803d"/><text x="960" y="343">PostgreSQL · resources</text></g>
+    <text x="550" y="403" font-weight="bold">ПЗ3: outbox → внутрішній HTTP → processed_message</text>
+    <text x="550" y="432" font-size="15">request.created / cancelled → Assignment; reserve / release → Resources</text>
+    <text x="550" y="456" font-size="15">order.issued / assignment.* → Requests; request.closed → Resources</text>
+    <rect x="80" y="485" width="940" height="75" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="7 5"/>
+    <text x="550" y="516">Docker Compose: мережа, окремі БД й томи, healthcheck</text>
+    <text x="550" y="542" font-size="15">RabbitMQ, Redis, Prometheus, Grafana запущені; AMQP transport і таймаути — ПЗ4</text>
+  </g>
+</svg>
