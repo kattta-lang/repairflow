@@ -17,24 +17,53 @@
     <h1 class="h4 mb-1">Мої заявки</h1>
     <p class="text-secondary small mb-4">Опишіть проблему — система підбере майстра й забронює час і матеріали.</p>
     <div class="row g-3">
-      <!-- Екрани сервісу Заявки (docs/plan-pz3.md, задача A5) -->
       <div class="col-lg-5">
-        <div class="rf-placeholder p-4 h-100">
-          <div class="d-flex justify-content-between align-items-start mb-2">
-            <h2 class="h6 mb-0">Нова заявка</h2>
-            <span class="badge text-bg-light border rf-task">A5 · Андрій</span>
-          </div>
-          <p class="small mb-0">Адреса, район, тип робіт, терміновість, опис, бажане вікно часу, контакт.</p>
-        </div>
+        <section class="rf-card p-4">
+          <h2 class="h5 mb-3">Нова заявка</h2>
+          <form @submit.prevent="create" class="d-grid gap-3" id="request-form">
+            <div><label class="form-label" for="work-type">Тип робіт</label>
+              <select id="work-type" class="form-select" x-model="form.work_type"><template x-for="code in workTypes"><option :value="code" x-text="workTypeName(code)"></option></template></select></div>
+            <div><label class="form-label" for="urgency">Терміновість</label>
+              <select id="urgency" class="form-select" x-model="form.urgency"><option value="normal">Звичайна</option><option value="urgent">Термінова</option></select></div>
+            <div><label class="form-label" for="district">Район Харкова</label>
+              <select id="district" class="form-select" x-model="form.district">
+                <option value="shevchenkivskyi">Шевченківський</option><option value="kyivskyi">Київський</option>
+                <option value="saltivskyi">Салтівський</option><option value="nemyshlianskyi">Немишлянський</option>
+                <option value="industrialnyi">Індустріальний</option><option value="slobidskyi">Слобідський</option>
+                <option value="osnovianskyi">Основ'янський</option><option value="kholodnohirskyi">Холодногірський</option>
+                <option value="novobavarskyi">Новобаварський</option>
+              </select></div>
+            <div><label class="form-label" for="address">Адреса</label><input id="address" class="form-control" x-model.trim="form.address" maxlength="1000" required></div>
+            <div><label class="form-label" for="description">Опис проблеми</label><textarea id="description" class="form-control" rows="3" x-model.trim="form.description" maxlength="2000" required></textarea></div>
+            <fieldset><legend class="fs-6">Бажаний час візиту</legend>
+              <label class="form-label small" for="preferred-from">Від (місцевий час)</label><input id="preferred-from" type="datetime-local" class="form-control mb-2" x-model="form.from" required>
+              <label class="form-label small" for="preferred-to">До (місцевий час)</label><input id="preferred-to" type="datetime-local" class="form-control" x-model="form.to" required></fieldset>
+            <div><label class="form-label" for="contact-name">Ваше ім'я</label><input id="contact-name" class="form-control" x-model.trim="form.contact_name" maxlength="200" autocomplete="name"></div>
+            <div><label class="form-label" for="contact-phone">Контактний телефон</label><input id="contact-phone" type="tel" class="form-control" x-model.trim="form.contact_phone" maxlength="50" autocomplete="tel" required></div>
+            <p class="alert alert-danger mb-0" role="alert" x-show="error" x-text="error"></p>
+            <button class="btn btn-primary" :disabled="saving" x-text="saving ? 'Зберігаємо…' : 'Створити заявку'"></button>
+          </form>
+        </section>
       </div>
       <div class="col-lg-7">
-        <div class="rf-placeholder p-4 h-100">
-          <div class="d-flex justify-content-between align-items-start mb-2">
-            <h2 class="h6 mb-0">Список заявок</h2>
-            <span class="badge text-bg-light border rf-task">A5 · Андрій</span>
+        <section class="rf-card p-4" id="requests-list">
+          <div class="d-flex justify-content-between mb-3">
+            <h2 class="h5 mb-0">Список заявок</h2>
+            <button class="btn btn-link btn-sm p-0" @click="load">Оновити</button>
           </div>
-          <p class="small mb-0">Статус кожної заявки, майстер і час візиту; скасування до початку робіт.</p>
-        </div>
+          <p class="text-secondary" x-show="loaded && !items.length">Заявок поки немає. Створіть першу у формі ліворуч.</p>
+          <template x-for="item in items" :key="item.id">
+            <article class="rf-order" :data-status="item.status">
+              <div class="d-flex gap-2 align-items-center mb-2"><strong x-text="workTypeName(item.work_type)"></strong>
+                <span class="rf-status ms-auto" x-text="statusName(item.status)"></span></div>
+              <div x-text="item.address"></div><p class="small text-secondary" x-text="item.description"></p>
+              <p class="small mb-2">Бажаний час: <span x-text="formatWindow(item.preferred_window)"></span></p>
+              <p class="small mb-2" x-show="item.master_id"><strong x-text="item.master_name || 'Майстер прийняв заявку'"></strong><br><span x-text="item.master_phone || ''"></span><br><span x-text="formatWindow(item.slot)"></span></p>
+              <p class="small text-warning-emphasis" x-show="item.escalated">Заявку передано диспетчеру для ручного призначення.</p>
+              <button class="btn btn-outline-secondary btn-sm" x-show="['new','assigned'].includes(item.status)" :disabled="saving" @click="cancel(item)">Скасувати заявку</button>
+            </article>
+          </template>
+        </section>
       </div>
     </div>
   </main>

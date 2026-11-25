@@ -10,6 +10,7 @@
   <script defer src="/js/layout.js"></script>
   <script defer src="/js/pages/master.js"></script>
   <script defer src="/js/pages/master-orders.js"></script>
+  <script defer src="/js/pages/master-requests.js"></script>
   <script defer src="/vendor/alpine.min.js"></script>
 </head>
 <body>
@@ -55,13 +56,21 @@
         </section>
       </div>
       <div class="col-lg-5">
-        <div class="rf-placeholder p-4 h-100">
-          <div class="d-flex justify-content-between align-items-start mb-2">
-            <h2 class="h6 mb-0">Закрити роботу</h2>
-            <span class="badge text-bg-light border rf-task">A5 · Андрій</span>
+        <section class="rf-card p-4 h-100" x-data="masterRequests" id="close-work">
+          <div class="d-flex justify-content-between mb-3">
+            <h2 class="h5 mb-0">Закрити роботу</h2>
+            <button class="btn btn-link btn-sm p-0" @click="load">Оновити</button>
           </div>
-          <p class="small mb-0">Заявки в роботі й телефон клієнта; закриття списує зарезервовані матеріали.</p>
-        </div>
+          <p class="small text-secondary" x-show="loaded && !requests.length">Прийнятих заявок у роботі немає.</p>
+          <template x-for="item in requests" :key="item.id">
+            <article class="rf-order">
+              <strong x-text="item.address"></strong><p class="small" x-text="item.description"></p>
+              <p class="small"><span x-text="item.contact_name || 'Клієнт'"></span><br><a :href="'tel:' + item.contact_phone" x-text="item.contact_phone"></a></p>
+              <p class="small" x-text="formatWindow(item.slot)"></p>
+              <button class="btn btn-primary btn-sm" :disabled="saving" @click="close(item)">Закрити роботу</button>
+            </article>
+          </template>
+        </section>
       </div>
     </div>
   </main>
