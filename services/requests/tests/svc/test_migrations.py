@@ -72,7 +72,7 @@ async def test_migration_is_recorded_and_second_run_preserves_data(migrated_pool
         for r in await migrated_pool.fetch("SELECT version, checksum FROM schema_migrations")
     }
     assert set(versions) == {
-        "core/000_outbox.sql", "core/001_outbox_delivery.sql", "001_requests.sql"
+        "core/000_outbox.sql", "core/001_outbox_delivery.sql", "001_requests.sql", "002_request_attempt_state.sql"
     }
     assert all(len(checksum) == 64 for checksum in versions.values())
     assert await apply_migrations(migrated_pool, MIGRATIONS) == []
@@ -91,6 +91,7 @@ async def test_request_columns_and_defaults_follow_documented_schema(migrated_po
         "preferred_from", "preferred_to", "status", "escalated", "escalation_reason",
         "assignment_id", "attempt", "master_id", "master_name", "master_phone",
         "slot_from", "slot_to", "cancelled_by", "created_at", "updated_at", "closed_at",
+        "attempt_finished", "order_received",
     }
     assert row["escalated"] is False
     assert row["attempt"] == 0
