@@ -8,7 +8,7 @@ document.addEventListener("alpine:init", () => {
     name, weekday: i + 1, enabled: i < 5, start_time: "09:00", end_time: "18:00",
   }));
   Alpine.data("resourcesSection", () => ({
-    masters: [], accounts: [], form: emptyMaster(), editing: false, saving: false,
+    masters: [], accounts: [], form: emptyMaster(), editing: false, saving: false, showInactive: false,
     workTypes, districts, workTypeName: RF.workTypeName, districtName: RF.districtName, formatWindow: RF.formatWindow,
     days: week(), selected: "", bookings: [], from: "", to: "",
     async init() {

@@ -81,9 +81,10 @@
       <div class="col-lg-6">
         <section class="rf-card p-4 h-100" x-data="resourcesSection" id="resources">
           <div class="d-flex justify-content-between mb-3"><h2 class="h5 mb-0">Майстри й графіки</h2><button class="btn btn-link btn-sm p-0" @click="load">Оновити</button></div>
+          <label class="form-check small mb-2"><input class="form-check-input" type="checkbox" x-model="showInactive">Показати неактивних</label>
           <div class="table-responsive"><table class="table table-sm align-middle">
             <thead><tr><th>Майстер</th><th>Профіль</th><th></th></tr></thead><tbody>
-              <template x-for="master in masters" :key="master.id"><tr>
+              <template x-for="master in masters.filter((m) => showInactive || m.active)" :key="master.id"><tr>
                 <td><span x-text="master.full_name"></span><div class="small text-secondary" x-text="master.active ? master.phone : 'Неактивний'"></div></td>
                 <td class="small" x-text="master.specializations.map(workTypeName).join(', ')"></td>
                 <td><button class="btn btn-outline-secondary btn-sm" @click="edit(master)">Змінити / графік</button></td>

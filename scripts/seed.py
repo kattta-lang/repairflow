@@ -1,9 +1,9 @@
 """M5: демонстраційні дані через API. Запуск усередині мережі Compose.
 
-    docker compose exec -T auth python - < scripts/seed.py
+    docker cp scripts/seed.py rf-auth:/tmp/repairflow-seed.py
+    docker compose exec -T auth python /tmp/repairflow-seed.py
 
-У PowerShell: Get-Content -Raw -Encoding utf8 scripts/seed.py |
-    docker compose exec -T -e PYTHONIOENCODING=utf-8 auth python -
+Копіювання файлу зберігає UTF-8 також у Windows PowerShell 5.1.
 Скрипт не читає бази, не друкує токени й не видаляє наявні дані.
 """
 
@@ -17,6 +17,7 @@ RESOURCES = os.getenv("RF_RESOURCES_URL", "http://resources:8000")
 DISTRICTS = ["shevchenkivskyi", "kyivskyi", "saltivskyi", "nemyshlianskyi", "industrialnyi",
              "slobidskyi", "osnovianskyi", "kholodnohirskyi", "novobavarskyi"]
 WORK_TYPES = ["electrical", "plumbing", "appliance"]
+MASTER_NAMES = ["Олена Коваль", "Іван Бондар", "Марія Мельник", "Петро Шевченко", "Анна Ткаченко", "Олег Романенко"]
 
 
 def api(base, path, method="GET", body=None, token=None):
@@ -40,7 +41,7 @@ def seed():
     schedule = {"days": [{"weekday": day, "start_time": "08:00", "end_time": "18:00"} for day in range(1, 8)]}
     for index in range(6):
         address = f"demo.master{index + 1}@example.com"
-        name = ["Олена Коваль", "Іван Бондар", "Марія Мельник", "Петро Шевченко", "Анна Ткаченко", "Олег Романенко"][index]
+        name = MASTER_NAMES[index]
         phone = f"+38000000010{index}"
         user = users.get(address)
         if user is None:

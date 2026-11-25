@@ -24,7 +24,7 @@ const DISPATCHER = process.env.RF_DISPATCHER || envValue("AUTH_BOOTSTRAP_DISPATC
 const shotsIdx = process.argv.indexOf("--shots");
 const SHOTS = shotsIdx > 0 ? process.argv[shotsIdx + 1] : null;
 const CHROME = process.env.CHROME || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
-const PORT = 9341;
+const PORT = Number(process.env.RF_CHROME_PORT || 9341);
 
 const failures = [];
 const check = (name, ok, detail = "") => {
@@ -183,6 +183,8 @@ try {
   await send("Runtime.enable");
   await send("Log.enable");
   await send("Network.enable");
+  // Повторний запуск має починатися без сесії попереднього прогону.
+  await send("Network.clearBrowserCookies");
   await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 860, deviceScaleFactor: 1.5, mobile: false });
 
   // 1. Без сесії: сторінка ролі повертає на вхід.
@@ -310,6 +312,7 @@ try {
 } catch (e) {
   check("перевірка виконалася без збоїв", false, e.message);
 } finally {
+  try { await send("Browser.close"); } catch {}
   ws.close();
   chrome.kill();
 }

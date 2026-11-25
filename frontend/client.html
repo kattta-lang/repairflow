@@ -26,7 +26,13 @@
             <div><label class="form-label" for="urgency">Терміновість</label>
               <select id="urgency" class="form-select" x-model="form.urgency"><option value="normal">Звичайна</option><option value="urgent">Термінова</option></select></div>
             <div><label class="form-label" for="district">Район Харкова</label>
-              <select id="district" class="form-select" x-model="form.district"><template x-for="code in districts"><option :value="code" x-text="districtName(code)"></option></template></select></div>
+              <select id="district" class="form-select" x-model="form.district">
+                <option value="shevchenkivskyi">Шевченківський</option><option value="kyivskyi">Київський</option>
+                <option value="saltivskyi">Салтівський</option><option value="nemyshlianskyi">Немишлянський</option>
+                <option value="industrialnyi">Індустріальний</option><option value="slobidskyi">Слобідський</option>
+                <option value="osnovianskyi">Основ'янський</option><option value="kholodnohirskyi">Холодногірський</option>
+                <option value="novobavarskyi">Новобаварський</option>
+              </select></div>
             <div><label class="form-label" for="address">Адреса</label><input id="address" class="form-control" x-model.trim="form.address" maxlength="1000" required></div>
             <div><label class="form-label" for="description">Опис проблеми</label><textarea id="description" class="form-control" rows="3" x-model.trim="form.description" maxlength="2000" required></textarea></div>
             <fieldset><legend class="fs-6">Бажаний час візиту</legend>
