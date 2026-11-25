@@ -38,6 +38,12 @@ def test_unavailable_candidates(masters):
     assert slot_options(masters, START, START + timedelta(hours=3), 120) == []
 
 
+def test_search_is_limited_to_first_14_days_of_window():
+    # Команда з вікном на роки не повинна перебирати його повністю.
+    options = slot_options([candidate()], START, START + timedelta(days=3650), 120)
+    assert {o[0].date().isoformat() for o in options} == {"2026-12-01", "2026-12-08"}
+
+
 def test_grid_starts_at_window_not_clock_hour():
     start = START + timedelta(minutes=17)
     options = slot_options([candidate()], start, START + timedelta(hours=3), 120)

@@ -6,6 +6,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 KYIV = ZoneInfo("Europe/Kyiv")
+MAX_SEARCH = timedelta(days=14)
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,8 @@ def slot_options(candidates: list[Candidate], start: datetime, end: datetime, du
     if start.tzinfo is None or end.tzinfo is None or end <= start or duration <= 0:
         raise ValueError("Потрібні додатна тривалість та впорядкований інтервал із часовим поясом")
     start, end = start.astimezone(timezone.utc), end.astimezone(timezone.utc)
+    # Власна межа: Ресурси не покладаються на перевірку довжини вікна у видавця.
+    end = min(end, start + MAX_SEARCH)
     options = []
     current = start
     length = timedelta(minutes=duration)

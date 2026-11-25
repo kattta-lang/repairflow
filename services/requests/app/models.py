@@ -1,6 +1,6 @@
 """Публічні вхідні дані й повідомлення за контрактом RepairFlow."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 from uuid import UUID
 
@@ -11,6 +11,9 @@ District = Literal[
     "shevchenkivskyi", "kyivskyi", "saltivskyi", "nemyshlianskyi", "industrialnyi",
     "slobidskyi", "osnovianskyi", "kholodnohirskyi", "novobavarskyi",
 ]
+
+
+MAX_WINDOW = timedelta(days=14)
 
 
 def iso(value: datetime) -> str:
@@ -44,6 +47,14 @@ class CreateRequest(BaseModel):
         if not value.strip():
             raise ValueError("Поле не може бути порожнім")
         return value.strip()
+
+    @field_validator("preferred_window")
+    @classmethod
+    def window_not_too_long(cls, value):
+        # Ресурси перебирають вікно кроками по 30 хвилин: необмежене вікно блокує сервіс.
+        if value.end - value.start > MAX_WINDOW:
+            raise ValueError(f"Бажане вікно не може бути довшим за {MAX_WINDOW.days} діб")
+        return value
 
 
 class Attempt(BaseModel):

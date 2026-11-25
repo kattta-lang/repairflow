@@ -22,7 +22,9 @@ async def test_creation_history_privacy_and_normalization(svc):
 @pytest.mark.parametrize("field,value", [("district", "bad"), ("work_type", "bad"), ("urgency", "bad"),
     ("address", "  "), ("description", "x" * 2001), ("contact_phone", ""),
     ("preferred_window", {"from": "2026-12-01T12:00:00Z", "to": "2026-12-01T08:00:00Z"}),
-    ("preferred_window", {"from": "2026-12-01T08:00:00", "to": "2026-12-01T12:00:00"})])
+    ("preferred_window", {"from": "2026-12-01T08:00:00", "to": "2026-12-01T12:00:00"}),
+    # Вікно довше за 14 діб: перебір слотів у Ресурсах блокував би сервіс.
+    ("preferred_window", {"from": "2026-12-01T08:00:00Z", "to": "2026-12-15T08:00:01Z"})])
 async def test_invalid_creation_no_effects(svc, field, value):
     original = await svc.create()
     original[field] = value
@@ -30,6 +32,12 @@ async def test_invalid_creation_no_effects(svc, field, value):
     assert response.status_code == 422
     assert await svc.pool.fetchval("SELECT count(*) FROM request") == 1
     assert len(await svc.events()) == 1
+
+
+async def test_window_of_exactly_14_days_is_accepted(svc):
+    body = await svc.create()
+    body["preferred_window"] = {"from": "2026-12-01T08:00:00Z", "to": "2026-12-15T08:00:00Z"}
+    assert (await svc.client.post("/requests", json=body, headers=svc.auth())).status_code == 201
 
 
 @pytest.mark.parametrize("role", ["dispatcher", "master"])
