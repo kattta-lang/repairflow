@@ -116,7 +116,7 @@ class HttpTransport:
         self.client = client
         self.url_template = url_template
 
-    async def send(self, routing_key: str, envelope: dict) -> None:
+    async def send(self, routing_key: str, envelope: dict, *, occurred_at=None) -> None:
         """Надсилає кожному отримувачу; відмова одного не зупиняє інших.
 
         Є тимчасова відмова — повтор усього повідомлення (ті, хто вже
@@ -184,7 +184,7 @@ class OutboxRelay:
                   SET next_attempt_at = clock_timestamp() + make_interval(secs => $1)
                  FROM next
                 WHERE o.id = next.id
-            RETURNING o.id, o.message_id, o.correlation_id, o.routing_key, o.payload""",
+            RETURNING o.id, o.message_id, o.correlation_id, o.routing_key, o.payload, o.created_at""",
             self.lease_seconds,
         )
 
@@ -205,7 +205,7 @@ class OutboxRelay:
             "payload": json.loads(row["payload"]),
         }
         try:
-            await self.transport.send(row["routing_key"], envelope)
+            await self.transport.send(row["routing_key"], envelope, occurred_at=row["created_at"])
         except PermanentDeliveryError as exc:
             log.error("повідомлення %s відхилено остаточно: %s", row["message_id"], exc)
             await self.pool.execute(

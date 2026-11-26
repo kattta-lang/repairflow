@@ -4,6 +4,9 @@
 import asyncio
 import json
 import logging
+import re
+from datetime import datetime, timezone
+from uuid import UUID
 
 import aio_pika
 from pydantic import ValidationError
@@ -16,20 +19,34 @@ QUEUES = {"requests": ("requests.events",), "assignment": ("assignment.events",)
           "resources": ("resources.commands", "resources.events"), "auth": ()}
 
 
-class AmqpTransport:
-    def __init__(self, channel):
-        self.channel = channel
+def message_type(routing_key):
+    return ''.join(part.capitalize() for part in re.split(r'[._]', routing_key))
 
-    async def send(self, routing_key, envelope):
+
+def publisher(routing_key):
+    if routing_key.startswith('request.'):
+        return 'requests'
+    if routing_key.startswith(('slot.', 'materials.', 'master.')):
+        return 'resources'
+    return 'assignment'
+
+
+class AmqpTransport:
+    def __init__(self, channel, service_name="requests"):
+        self.channel = channel
+        self.service_name = service_name
+
+    async def send(self, routing_key, envelope, *, occurred_at=None):
         try:
             exchange = await self.channel.get_exchange(
                 COMMANDS_EXCHANGE if routing_key in COMMANDS else EVENTS_EXCHANGE, ensure=False,
             )
             await asyncio.wait_for(exchange.publish(aio_pika.Message(
-                body=json.dumps(envelope, ensure_ascii=False).encode(),
+                body=json.dumps(envelope['payload'], ensure_ascii=False).encode(),
                 content_type="application/json", delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
                 message_id=envelope["message_id"], correlation_id=envelope["correlation_id"],
-                type=routing_key,
+                type=message_type(routing_key), app_id=self.service_name,
+                timestamp=occurred_at or datetime.now(timezone.utc), headers={'schema_version': 1},
             ), routing_key=routing_key, mandatory=True, timeout=5), timeout=6)
         except Exception:
             # URL брокера та payload не включаються до помилки outbox.
@@ -71,12 +88,18 @@ class AmqpConsumer:
         token = None
         try:
             try:
-                envelope = Envelope.model_validate_json(incoming.body)
-                if (incoming.routing_key != envelope.routing_key
-                        or incoming.message_id != str(envelope.message_id)
-                        or incoming.correlation_id != envelope.correlation_id):
+                envelope = Envelope(routing_key=incoming.routing_key,
+                                    message_id=incoming.message_id,
+                                    correlation_id=str(UUID(incoming.correlation_id)),
+                                    payload=json.loads(incoming.body))
+                if (incoming.content_type != 'application/json'
+                        or incoming.type != message_type(incoming.routing_key)
+                        or incoming.app_id != publisher(incoming.routing_key)
+                        or incoming.timestamp is None
+                        or type(incoming.headers.get('schema_version')) is not int
+                        or incoming.headers['schema_version'] != 1):
                     raise MessageRejected("Властивості AMQP не відповідають конверту")
-            except (ValidationError, MessageRejected):
+            except (ValidationError, MessageRejected, ValueError, TypeError, AttributeError):
                 await incoming.reject(requeue=False)
                 return
             token = set_correlation_id(envelope.correlation_id)

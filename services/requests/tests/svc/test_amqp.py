@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -10,7 +11,7 @@ import aio_pika
 import httpx
 import pytest
 
-from app.core.amqp import AmqpConsumer, AmqpTransport
+from app.core.amqp import AmqpConsumer, AmqpTransport, message_type
 from app.core.config import load_settings
 from app.core.correlation import get_correlation_id
 from app.core.messaging import OutboxRelay, TemporaryDeliveryError
@@ -51,7 +52,9 @@ async def broker(svc):
 async def send(channel, envelope, *, route=None, body=None):
     exchange = await channel.get_exchange('repairflow.events',ensure=False)
     return await exchange.publish(aio_pika.Message(
-        body=body if body is not None else json.dumps(envelope).encode(),
+        body=body if body is not None else json.dumps(envelope['payload']).encode(),
+        content_type='application/json',type=message_type(envelope['routing_key']),
+        app_id='assignment',headers={'schema_version':1},timestamp=datetime.now(timezone.utc),
         delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
         message_id=envelope['message_id'], correlation_id=envelope['correlation_id'],
     ),routing_key=route or envelope['routing_key'],mandatory=True)
@@ -100,6 +103,10 @@ async def test_outbox_confirm_persistent_and_unroutable_retry(svc, broker):
     assert message.delivery_mode==aio_pika.DeliveryMode.PERSISTENT
     assert message.message_id==str(row['message_id'])
     assert message.correlation_id==str(row['correlation_id'])
+    assert json.loads(message.body)==json.loads(row['payload'])
+    assert message.type=='RequestCreated' and message.app_id=='requests'
+    assert message.headers['schema_version']==1
+    assert int(message.timestamp.timestamp())==int(row['created_at'].timestamp())
     await message.ack()
     with pytest.raises(TemporaryDeliveryError):
         await transport.send('not.routed',{'routing_key':'not.routed','message_id':str(uuid4()),

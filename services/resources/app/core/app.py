@@ -79,7 +79,7 @@ def build_app(
             transport = HttpTransport(http)
             if s.messaging_transport == "amqp":
                 channel = await broker.channel(publisher_confirms=True, on_return_raises=True)
-                transport = AmqpTransport(channel)
+                transport = AmqpTransport(channel, s.service_name)
                 consumer_channel = await broker.channel()
                 consumer = AmqpConsumer(app.state.pool, consumer_channel, handlers or {}, s.service_name)
                 await consumer.start()
