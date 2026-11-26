@@ -1,0 +1,140 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: assignment-worker
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: assignment-worker
+  template:
+    metadata:
+      labels:
+        app: assignment-worker
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: assignment-worker
+        image: repairflow-assignment:final
+        ports: []
+        env:
+        - name: SERVICE_NAME
+          value: assignment
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: assignment-secrets
+              key: DATABASE_URL
+        - &id002
+          name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: assignment-secrets
+              key: REDIS_URL
+        command:
+        - celery
+        - -A
+        - app.tasks:celery
+        - worker
+        - --loglevel=INFO
+        - --concurrency=2
+        readinessProbe:
+          exec: &id001
+            command:
+            - python
+            - -c
+            - import socket;from app.tasks import celery;assert celery.control.ping(destination=['celery@'+socket.gethostname()],timeout=2)
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          exec: *id001
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          initialDelaySeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      initContainers:
+      - name: wait-redis
+        image: repairflow-assignment:final
+        env:
+        - *id002
+        command:
+        - python
+        - -c
+        - "import os,time,redis\nr=redis.Redis.from_url(os.environ['REDIS_URL'],socket_connect_timeout=2,socket_timeout=2)\n\
+          for i in range(120):\n try:\n  assert r.ping();break\n except (redis.RedisError,AssertionError):time.sleep(1)\n\
+          else:raise RuntimeError('Redis unavailable')"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: assignment-beat
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: assignment-beat
+  template:
+    metadata:
+      labels:
+        app: assignment-beat
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: assignment-beat
+        image: repairflow-assignment:final
+        ports: []
+        env:
+        - name: SERVICE_NAME
+          value: assignment
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: assignment-secrets
+              key: DATABASE_URL
+        - &id001
+          name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: assignment-secrets
+              key: REDIS_URL
+        command:
+        - celery
+        - -A
+        - app.tasks:celery
+        - beat
+        - --loglevel=INFO
+        - --schedule=/tmp/celerybeat-schedule
+        readinessProbe:
+          exec:
+            command:
+            - python
+            - -c
+            - import os,redis;assert redis.Redis.from_url(os.environ["REDIS_URL"]).ping()
+          periodSeconds: 10
+          timeoutSeconds: 5
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      initContainers:
+      - name: wait-redis
+        image: repairflow-assignment:final
+        env:
+        - *id001
+        command:
+        - python
+        - -c
+        - "import os,time,redis\nr=redis.Redis.from_url(os.environ['REDIS_URL'],socket_connect_timeout=2,socket_timeout=2)\n\
+          for i in range(120):\n try:\n  assert r.ping();break\n except (redis.RedisError,AssertionError):time.sleep(1)\n\
+          else:raise RuntimeError('Redis unavailable')"

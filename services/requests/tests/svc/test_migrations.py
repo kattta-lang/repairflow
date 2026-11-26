@@ -72,7 +72,8 @@ async def test_migration_is_recorded_and_second_run_preserves_data(migrated_pool
         for r in await migrated_pool.fetch("SELECT version, checksum FROM schema_migrations")
     }
     assert set(versions) == {
-        "core/000_outbox.sql", "core/001_outbox_delivery.sql", "001_requests.sql", "002_request_attempt_state.sql"
+        "core/000_outbox.sql", "core/001_outbox_delivery.sql", "core/002_outbox_trace.sql",
+        "001_requests.sql", "002_request_attempt_state.sql"
     }
     assert all(len(checksum) == 64 for checksum in versions.values())
     assert await apply_migrations(migrated_pool, MIGRATIONS) == []

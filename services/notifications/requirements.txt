@@ -1,0 +1,16 @@
+# Залежності, без яких не працює шаблон сервісу.
+# scripts/sync_template.py перевіряє, що кожен рядок є в requirements.txt
+# кожного сервісу. Сервіс може мати й власні залежності понад ці.
+fastapi==0.162.3
+uvicorn[standard]==0.54.0
+asyncpg==0.32.0
+aio-pika==9.6.2
+prometheus-fastapi-instrumentator==8.1.0
+httpx==0.28.1
+PyJWT[crypto]==2.15.1
+opentelemetry-sdk==1.45.2
+opentelemetry-exporter-otlp-proto-http==1.45.2
+opentelemetry-instrumentation-fastapi==0.66b2
+opentelemetry-instrumentation-httpx==0.66b2
+opentelemetry-instrumentation-aio-pika==0.66b2
+opentelemetry-instrumentation-asyncpg==0.66b2

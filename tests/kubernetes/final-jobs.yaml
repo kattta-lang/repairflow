@@ -1,0 +1,154 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: final-test-auth
+  namespace: repairflow-final
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+      - name: tests
+        image: repairflow-auth:final-test
+        imagePullPolicy: IfNotPresent
+        command:
+        - sh
+        - -c
+        - pytest -q -p no:cacheprovider --junitxml=/tmp/results.xml; result=$?; cat
+          /tmp/results.xml; exit $result
+        env:
+        - name: SERVICE_NAME
+          value: auth
+        - name: RABBITMQ_URL
+          value: ''
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: auth-secrets
+              key: DATABASE_URL
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: final-test-requests-r2
+  namespace: repairflow-final
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+      - name: tests
+        image: repairflow-requests:final-test
+        imagePullPolicy: IfNotPresent
+        command:
+        - sh
+        - -c
+        - pytest -q -p no:cacheprovider --junitxml=/tmp/results.xml; result=$?; cat
+          /tmp/results.xml; exit $result
+        env:
+        - name: SERVICE_NAME
+          value: requests
+        - name: RABBITMQ_URL
+          value: ''
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: requests-secrets
+              key: DATABASE_URL
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: final-test-resources-r2
+  namespace: repairflow-final
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+      - name: tests
+        image: repairflow-resources:final-test
+        imagePullPolicy: IfNotPresent
+        command:
+        - sh
+        - -c
+        - pytest -q -p no:cacheprovider --junitxml=/tmp/results.xml; result=$?; cat
+          /tmp/results.xml; exit $result
+        env:
+        - name: SERVICE_NAME
+          value: resources
+        - name: RABBITMQ_URL
+          value: ''
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: resources-secrets
+              key: DATABASE_URL
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: final-test-assignment
+  namespace: repairflow-final
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+      - name: tests
+        image: repairflow-assignment:final-test
+        imagePullPolicy: IfNotPresent
+        command:
+        - sh
+        - -c
+        - pytest -q -p no:cacheprovider --junitxml=/tmp/results.xml; result=$?; cat
+          /tmp/results.xml; exit $result
+        env:
+        - name: SERVICE_NAME
+          value: assignment
+        - name: RABBITMQ_URL
+          value: ''
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: assignment-secrets
+              key: DATABASE_URL
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: final-test-notifications
+  namespace: repairflow-final
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+      - name: tests
+        image: repairflow-notifications:final-test
+        imagePullPolicy: IfNotPresent
+        command:
+        - sh
+        - -c
+        - pytest -q -p no:cacheprovider --junitxml=/tmp/results.xml; result=$?; cat
+          /tmp/results.xml; exit $result
+        env:
+        - name: SERVICE_NAME
+          value: notifications
+        - name: RABBITMQ_URL
+          value: ''
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: notifications-secrets
+              key: DATABASE_URL

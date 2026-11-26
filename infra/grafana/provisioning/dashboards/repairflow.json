@@ -49,9 +49,10 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "up{job=\"repairflow-services\"}",
+          "expr": "max by (service) (up{job=\"repairflow-services\"})",
           "legendFormat": "{{service}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "options": {
@@ -131,7 +132,8 @@
           },
           "expr": "up{job=~\"rabbitmq|prometheus\"}",
           "legendFormat": "{{job}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "options": {
@@ -663,8 +665,9 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "assignment_saga_state",
-          "legendFormat": "{{state}}{{reason}}"
+          "expr": "max by (state) (assignment_saga_state)",
+          "legendFormat": "{{state}}{{reason}}",
+          "instant": true
         }
       ],
       "options": {
@@ -703,8 +706,9 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "assignment_compensations",
-          "legendFormat": "{{state}}{{reason}}"
+          "expr": "max by (reason) (assignment_compensations)",
+          "legendFormat": "{{state}}{{reason}}",
+          "instant": true
         }
       ],
       "options": {
@@ -743,8 +747,9 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "assignment_confirmation_timeouts",
-          "legendFormat": "{{state}}{{reason}}"
+          "expr": "max(assignment_confirmation_timeouts)",
+          "legendFormat": "{{state}}{{reason}}",
+          "instant": true
         }
       ],
       "options": {
@@ -783,8 +788,9 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "assignment_dispatcher_ratio",
-          "legendFormat": "{{state}}{{reason}}"
+          "expr": "max(assignment_dispatcher_ratio)",
+          "legendFormat": "{{state}}{{reason}}",
+          "instant": true
         }
       ],
       "options": {
@@ -823,8 +829,9 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "assignment_reservation_failure_ratio",
-          "legendFormat": "{{state}}{{reason}}"
+          "expr": "max(assignment_reservation_failure_ratio)",
+          "legendFormat": "{{state}}{{reason}}",
+          "instant": true
         }
       ],
       "options": {
@@ -863,8 +870,9 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "assignment_issue_seconds_average",
-          "legendFormat": "{{state}}{{reason}}"
+          "expr": "max(assignment_issue_seconds_average)",
+          "legendFormat": "{{state}}{{reason}}",
+          "instant": true
         }
       ],
       "options": {

@@ -27,6 +27,8 @@ scrape_configs:
         labels: { service: resources }
       - targets: ["assignment:8000"]
         labels: { service: assignment }
+      - targets: ["notifications:8000"]
+        labels: { service: notifications }
 
   # Вбудований експортер RabbitMQ: агреговані метрики вузла.
   - job_name: rabbitmq

@@ -30,6 +30,7 @@ from dataclasses import dataclass
 
 import asyncpg
 import httpx
+from opentelemetry import propagate, trace
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
@@ -97,14 +98,18 @@ async def publish(conn: asyncpg.Connection, routing_key: str, payload: dict) -> 
     message_id = uuid.uuid4()
     correlation_id = uuid.UUID(get_correlation_id() or new_correlation_id())
     exchange = COMMANDS_EXCHANGE if routing_key in COMMANDS else EVENTS_EXCHANGE
+    carrier = {}
+    propagate.inject(carrier)
+    carrier = {k: v for k, v in carrier.items() if k in {"traceparent", "tracestate"}}
     await conn.execute(
-        """INSERT INTO outbox (message_id, correlation_id, exchange, routing_key, payload)
-           VALUES ($1, $2, $3, $4, $5::jsonb)""",
+        """INSERT INTO outbox (message_id, correlation_id, exchange, routing_key, payload, trace_context)
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)""",
         message_id,
         correlation_id,
         exchange,
         routing_key,
         json.dumps(payload, ensure_ascii=False),
+        json.dumps(carrier),
     )
     return message_id
 
@@ -184,7 +189,7 @@ class OutboxRelay:
                   SET next_attempt_at = clock_timestamp() + make_interval(secs => $1)
                  FROM next
                 WHERE o.id = next.id
-            RETURNING o.id, o.message_id, o.correlation_id, o.routing_key, o.payload, o.created_at""",
+            RETURNING o.id, o.message_id, o.correlation_id, o.routing_key, o.payload, o.created_at, o.trace_context""",
             self.lease_seconds,
         )
 
@@ -193,7 +198,13 @@ class OutboxRelay:
         # що його створив.
         token = set_correlation_id(str(row["correlation_id"]))
         try:
-            return await self._send_and_record(row)
+            parent = propagate.extract(json.loads(row["trace_context"]))
+            with trace.get_tracer(__name__).start_as_current_span(
+                "outbox " + row["routing_key"], context=parent, kind=trace.SpanKind.PRODUCER,
+                attributes={"repairflow.correlation_id": str(row["correlation_id"]),
+                            "messaging.message.id": str(row["message_id"])},
+            ):
+                return await self._send_and_record(row)
         finally:
             token.var.reset(token)
 

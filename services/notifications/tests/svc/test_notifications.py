@@ -1,0 +1,73 @@
+from uuid import uuid4
+
+import httpx
+import pytest
+
+from app.core.config import load_settings
+from app.main import create_app
+
+
+@pytest.fixture
+async def svc(db_url, test_key_source):
+    settings = load_settings({'SERVICE_NAME': 'notifications', 'DATABASE_URL': db_url, 'RABBITMQ_URL': ''})
+    app = create_app(settings, key_source_factory=lambda s, p: test_key_source)
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+            yield app.state.pool, client
+
+
+async def deliver(client, request_id, master_id=None, message_id=None, attempt=1):
+    return await client.post('/internal/messages', json={
+        'routing_key': 'order.issued', 'message_id': str(message_id or uuid4()), 'correlation_id': str(uuid4()),
+        'payload': {'request_id': str(request_id), 'attempt': attempt, 'master': {'master_id': str(master_id or uuid4())}}})
+
+
+async def test_message_and_business_duplicates_are_stored_once(svc):
+    pool, client = svc
+    rid, mid = uuid4(), uuid4()
+    for message in [mid, mid, uuid4()]:
+        assert (await deliver(client, rid, message_id=message)).status_code == 200
+    assert await pool.fetchval('SELECT count(*) FROM notification') == 1
+    assert await pool.fetchval('SELECT count(*) FROM processed_message') == 2
+    await deliver(client, rid, attempt=2)
+    assert await pool.fetchval('SELECT count(*) FROM notification') == 2
+
+
+async def test_invalid_event_rolls_back_processed_marker(svc):
+    pool, client = svc
+    assert (await deliver(client, 'bad-id')).status_code == 422
+    assert await pool.fetchval('SELECT count(*) FROM processed_message') == 0
+
+
+async def test_master_reads_only_own_notifications(svc, make_token):
+    pool, client = svc
+    owner = uuid4()
+    await deliver(client, uuid4(), owner)
+    await deliver(client, uuid4())
+    response = await client.get('/my', headers={'Authorization': 'Bearer ' + make_token(sub=owner, role='master')})
+    assert response.status_code == 200 and len(response.json()) == 1
+    assert not {'master_id', 'correlation_id', 'payload'} & response.json()[0].keys()
+    assert (await client.get('/my')).status_code == 401
+
+
+@pytest.mark.parametrize('status', [200, 503])
+async def test_client_ownership_checked_via_requests(svc, make_token, monkeypatch, status):
+    pool, client = svc
+    rid = uuid4()
+    await deliver(client, rid)
+    await deliver(client, uuid4())
+    original = httpx.AsyncClient
+    monkeypatch.setattr('app.routes.httpx.AsyncClient', lambda **kw: original(transport=httpx.MockTransport(
+        lambda req: httpx.Response(status, json=[{'id': str(rid)}]))))
+    response = await client.get('/my', headers={'Authorization': 'Bearer ' + make_token(role='client')})
+    assert response.status_code == status
+    if status == 200:
+        assert len(response.json()) == 1 and response.json()[0]['request_id'] == str(rid)
+
+
+async def test_dispatcher_reads_events_and_limit_is_bounded(svc, make_token):
+    pool, client = svc
+    await deliver(client, uuid4())
+    headers = {'Authorization': 'Bearer ' + make_token(role='dispatcher')}
+    assert len((await client.get('/my', headers=headers)).json()) == 1
+    assert (await client.get('/my?limit=101', headers=headers)).status_code == 422

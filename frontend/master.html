@@ -11,6 +11,7 @@
   <script defer src="/js/pages/master.js"></script>
   <script defer src="/js/pages/master-orders.js"></script>
   <script defer src="/js/pages/master-requests.js"></script>
+  <script defer src="/js/pages/notifications.js"></script>
   <script defer src="/vendor/alpine.min.js"></script>
 </head>
 <body>
@@ -73,6 +74,13 @@
         </section>
       </div>
     </div>
+    <section class="rf-card p-4 mt-4" x-data="notificationsSection" id="notifications">
+      <div class="d-flex justify-content-between"><h2 class="h5">Сповіщення</h2><button class="btn btn-link btn-sm" @click="load">Оновити</button></div>
+      <p class="small text-secondary">Історія подій. Поточний стан наведено в картці заявки.</p>
+      <p class="small" x-show="error" x-text="error"></p>
+      <p class="small" x-show="!error &amp;&amp; !items.length">Сповіщень поки немає.</p>
+      <template x-for="item in items" :key="item.id"><p class="small mb-2"><span x-text="item.title"></span> · <span x-text="formatTime(item.created_at)"></span> · <span x-text="item.request_id.slice(0,8)"></span></p></template>
+    </section>
   </main>
 </body>
 </html>

@@ -1,7 +1,9 @@
 # RepairFlow · фронтенд і єдина точка входу назовні.
 FROM nginx:1.27-alpine
 
-COPY nginx.conf        /etc/nginx/conf.d/default.conf
+ENV DNS_RESOLVER=127.0.0.11
+ENV SERVICE_DNS_SUFFIX=""
+COPY nginx.conf        /etc/nginx/templates/default.conf.template
 COPY proxy-common.inc  /etc/nginx/conf.d/proxy-common.inc
 # Статичні сторінки без збірки: Bootstrap і Alpine.js лежать у vendor/.
 COPY *.html            /usr/share/nginx/html/

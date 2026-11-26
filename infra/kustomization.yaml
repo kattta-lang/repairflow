@@ -1,0 +1,221 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: repairflow-final
+resources:
+- k8s/requests
+- k8s/final/apps.yaml
+- k8s/final/storage.yaml
+- k8s/final/infrastructure.yaml
+- k8s/final/workers.yaml
+- k8s/final/monitoring.yaml
+- k8s/final/backup.yaml
+images:
+- name: repairflow-requests
+  newTag: final
+- name: repairflow-resources
+  newTag: final
+configMapGenerator:
+- name: runtime-config
+  literals:
+  - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://tempo:4318/v1/traces
+- name: rabbitmq-topology
+  files:
+  - init_topology.py=rabbitmq/init_topology.py
+- name: rabbitmq-plugins
+  files:
+  - enabled_plugins=rabbitmq/enabled_plugins
+- name: prometheus-config
+  files:
+  - prometheus.yml=k8s/final/prometheus.yml
+- name: tempo-config
+  files:
+  - tempo.yml=tempo/tempo.yml
+- name: grafana-config
+  files:
+  - repairflow.json=grafana/provisioning/dashboards/repairflow.json
+  - dashboards.yml=grafana/provisioning/dashboards/dashboards.yml
+  - prometheus.yml=grafana/provisioning/datasources/prometheus.yml
+  - tempo.yml=grafana/provisioning/datasources/tempo.yml
+generatorOptions:
+  disableNameSuffixHash: true
+replacements:
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.replicas
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.replicas
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.revisionHistoryLimit
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.revisionHistoryLimit
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.strategy
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.strategy
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.template.metadata.annotations
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.template.metadata.annotations
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.template.spec.automountServiceAccountToken
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.template.spec.automountServiceAccountToken
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.template.spec.terminationGracePeriodSeconds
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.template.spec.terminationGracePeriodSeconds
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.template.spec.securityContext
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.template.spec.securityContext
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.template.spec.containers.0.imagePullPolicy
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.template.spec.containers.0.imagePullPolicy
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.template.spec.containers.0.args
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.template.spec.containers.0.args
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.template.spec.containers.0.ports
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.template.spec.containers.0.ports
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.template.spec.containers.0.startupProbe
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.template.spec.containers.0.startupProbe
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.template.spec.containers.0.livenessProbe
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.template.spec.containers.0.livenessProbe
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.template.spec.containers.0.readinessProbe
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.template.spec.containers.0.readinessProbe
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.template.spec.containers.0.resources
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.template.spec.containers.0.resources
+    options:
+      create: true
+- source:
+    kind: Deployment
+    name: requests
+    fieldPath: spec.template.spec.containers.0.securityContext
+  targets:
+  - select:
+      kind: Deployment
+      labelSelector: repairflow.io/component=api
+    fieldPaths:
+    - spec.template.spec.containers.0.securityContext
+    options:
+      create: true

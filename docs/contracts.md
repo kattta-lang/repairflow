@@ -1,5 +1,17 @@
 # RepairFlow — контракт подій і команд
 
+ПЗ5: реалізовано обраний додатковий Notifications Service. Умовна конфігурація
+`RABBITMQ_NOTIFICATIONS_PASSWORD` у bootstrap активує чергу `notifications.events` та
+окремого користувача брокера лише для читання. Підписки: `request.created`,
+`request.cancelled`, `request.closed`, `order.issued`, `assignment.accepted`,
+`assignment.rejected`, `assignment.expired`, `assignment.failed`.
+Формат існуючих payload не змінено. `traceparent` / `tracestate` — необов’язкові
+AMQP-заголовки, збережені в outbox; correlation ID має попередню семантику.
+Notifications зберігає ідентифікатори й типи подій без копій контактів.
+`GET /api/notifications/my` перевіряє JWT: майстер бачить свої призначення,
+клієнт — свої заявки через контракт Requests API, диспетчер — загальний список.
+Цей сервіс використовує AMQP; HTTP-режим чотирьох основних сервісів збережено.
+
 Версія контракту: **1** · узгоджено на ПЗ2 · матеріалізовано в
 [infra/rabbitmq/init_topology.py](../infra/rabbitmq/init_topology.py).
 
@@ -336,8 +348,8 @@ Routing key = назва повідомлення в нотації `об'єкт
 - Додано `attempt` у всі повідомлення процесу та `version` у `master.updated`
   — захист від довільного порядку доставки.
 - Звільнення ресурсів — за `assignment_id` + `attempt`, а не за `slot_id`.
-- Черга `notifications.events` з'явиться на ПЗ5 разом із сервісом
-  Сповіщень: черга без споживача лише накопичувала б повідомлення.
+- Черга `notifications.events` додана на ПЗ5 разом із сервісом Сповіщень;
+  bootstrap без його пароля зберігає попередню топологію чотирьох сервісів.
 - `request.closed` отримують Ресурси (черга `resources.events`): без цього
   матеріали під закриту заявку лишалися б зарезервованими назавжди.
 - Зафіксовано спільні значення `work_type`, `urgency`, `district` і правило

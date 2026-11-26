@@ -22,6 +22,7 @@ x-service-defaults: &service-defaults
   environment: &service-env
     LOG_LEVEL: ${LOG_LEVEL:-info}
     MESSAGING_TRANSPORT: ${MESSAGING_TRANSPORT:-amqp}
+    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-http://tempo:4318/v1/traces}
     # Публічні ключі Auth для перевірки токенів (лише всередині мережі).
     AUTH_JWKS_URL: http://auth:8000/.well-known/jwks.json
 
@@ -89,6 +90,15 @@ services:
     volumes:
       - assignment-db-data:/var/lib/postgresql/data
 
+  notifications-db:
+    <<: *postgres-defaults
+    environment:
+      POSTGRES_DB: notifications
+      POSTGRES_USER: ${NOTIFICATIONS_DB_USER}
+      POSTGRES_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD}
+    volumes:
+      - notifications-db-data:/var/lib/postgresql/data
+
   # ═══════════════════════════════════════════════════════════ інфраструктура ══
 
   rabbitmq:
@@ -133,6 +143,7 @@ services:
       RABBITMQ_REQUESTS_PASSWORD: ${RABBITMQ_REQUESTS_PASSWORD}
       RABBITMQ_RESOURCES_PASSWORD: ${RABBITMQ_RESOURCES_PASSWORD}
       RABBITMQ_ASSIGNMENT_PASSWORD: ${RABBITMQ_ASSIGNMENT_PASSWORD}
+      RABBITMQ_NOTIFICATIONS_PASSWORD: ${RABBITMQ_NOTIFICATIONS_PASSWORD}
     volumes:
       - ./infra/rabbitmq/init_topology.py:/init_topology.py:ro
     command: ["python", "/init_topology.py"]
@@ -244,6 +255,19 @@ services:
       assignment: {condition: service_healthy}
       redis: {condition: service_healthy}
 
+  notifications:
+    <<: *service-defaults
+    build: ./services/notifications
+    environment:
+      <<: *service-env
+      SERVICE_NAME: notifications
+      DATABASE_URL: postgresql://${NOTIFICATIONS_DB_USER}:${NOTIFICATIONS_DB_PASSWORD}@notifications-db:5432/notifications
+      RABBITMQ_URL: amqp://notifications:${RABBITMQ_NOTIFICATIONS_PASSWORD}@rabbitmq:5672/
+    depends_on:
+      notifications-db: {condition: service_healthy}
+      auth: {condition: service_healthy}
+      rabbitmq-init: {condition: service_completed_successfully}
+
   assignment-beat:
     <<: *service-defaults
     build: ./services/assignment
@@ -299,6 +323,15 @@ services:
       start_period: 20s
     depends_on:
       prometheus: { condition: service_healthy }
+
+  tempo:
+    image: grafana/tempo:2.7.2
+    command: [-config.file=/etc/tempo/tempo.yml]
+    networks: [repairflow]
+    restart: unless-stopped
+    volumes:
+      - ./infra/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo-data:/var/tempo
 
   # ════════════════════════════════════════════════════════════════ фронтенд ══
 
@@ -360,6 +393,16 @@ services:
     depends_on:
       assignment-db: { condition: service_healthy }
 
+  notifications-test:
+    <<: *test
+    build: {context: ./services/notifications, target: test}
+    environment:
+      SERVICE_NAME: notifications
+      DATABASE_URL: postgresql://${NOTIFICATIONS_DB_USER}:${NOTIFICATIONS_DB_PASSWORD}@notifications-db:5432/notifications
+      RABBITMQ_URL: ""
+    depends_on:
+      notifications-db: {condition: service_healthy}
+
   # Наскрізні тести проти вже запущеного стеку: ходять через шлюз, як браузер.
   #   docker compose --profile test run --rm --build e2e
   e2e:
@@ -383,3 +426,5 @@ volumes:
   redis-data:
   prometheus-data:
   grafana-data:
+  notifications-db-data:
+  tempo-data:

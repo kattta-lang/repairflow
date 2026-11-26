@@ -1,0 +1,142 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backups
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+spec:
+  schedule: 0 2 * * *
+  timeZone: Europe/Kyiv
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+          containers:
+          - name: auth
+            image: postgres:16-alpine
+            env:
+            - name: PGHOST
+              value: auth-db
+            - name: PGUSER
+              value: auth
+            - name: PGDATABASE
+              value: auth
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: auth-secrets
+                  key: DB_PASSWORD
+            command:
+            - sh
+            - -c
+            - umask 077; pg_dump -Fc -f /backups/auth-$(date -u +%Y%m%dT%H%M%SZ).dump
+            volumeMounts:
+            - name: backups
+              mountPath: /backups
+          - name: requests
+            image: postgres:16-alpine
+            env:
+            - name: PGHOST
+              value: requests-db
+            - name: PGUSER
+              value: requests
+            - name: PGDATABASE
+              value: requests
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: requests-secrets
+                  key: DB_PASSWORD
+            command:
+            - sh
+            - -c
+            - umask 077; pg_dump -Fc -f /backups/requests-$(date -u +%Y%m%dT%H%M%SZ).dump
+            volumeMounts:
+            - name: backups
+              mountPath: /backups
+          - name: resources
+            image: postgres:16-alpine
+            env:
+            - name: PGHOST
+              value: resources-db
+            - name: PGUSER
+              value: resources
+            - name: PGDATABASE
+              value: resources
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: resources-secrets
+                  key: DB_PASSWORD
+            command:
+            - sh
+            - -c
+            - umask 077; pg_dump -Fc -f /backups/resources-$(date -u +%Y%m%dT%H%M%SZ).dump
+            volumeMounts:
+            - name: backups
+              mountPath: /backups
+          - name: assignment
+            image: postgres:16-alpine
+            env:
+            - name: PGHOST
+              value: assignment-db
+            - name: PGUSER
+              value: assignment
+            - name: PGDATABASE
+              value: assignment
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: assignment-secrets
+                  key: DB_PASSWORD
+            command:
+            - sh
+            - -c
+            - umask 077; pg_dump -Fc -f /backups/assignment-$(date -u +%Y%m%dT%H%M%SZ).dump
+            volumeMounts:
+            - name: backups
+              mountPath: /backups
+          - name: notifications
+            image: postgres:16-alpine
+            env:
+            - name: PGHOST
+              value: notifications-db
+            - name: PGUSER
+              value: notifications
+            - name: PGDATABASE
+              value: notifications
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: notifications-secrets
+                  key: DB_PASSWORD
+            command:
+            - sh
+            - -c
+            - umask 077; pg_dump -Fc -f /backups/notifications-$(date -u +%Y%m%dT%H%M%SZ).dump
+            volumeMounts:
+            - name: backups
+              mountPath: /backups
+          volumes:
+          - name: backups
+            persistentVolumeClaim:
+              claimName: backups

@@ -1,0 +1,80 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: repairflow-mb-pz5
+resources:
+- ../resources
+- ../requests-demo
+patches:
+- target:
+    kind: Namespace
+    name: repairflow-ak-pz5
+  patch: |
+    - op: replace
+      path: /metadata/name
+      value: repairflow-mb-pz5
+- target:
+    kind: Deployment
+    name: requests-db
+  patch: |
+    - op: replace
+      path: /metadata/name
+      value: resources-db
+    - op: replace
+      path: /spec/selector/matchLabels/app
+      value: resources-db
+    - op: replace
+      path: /spec/template/metadata/labels/app
+      value: resources-db
+    - op: replace
+      path: /spec/template/spec/containers/0/name
+      value: resources-db
+    - op: replace
+      path: /spec/template/spec/containers/0/env/0/value
+      value: resources
+    - op: replace
+      path: /spec/template/spec/containers/0/env/1/value
+      value: resources
+    - op: replace
+      path: /spec/template/spec/containers/0/readinessProbe/exec/command/2
+      value: resources
+- target:
+    kind: Service
+    name: requests-db
+  patch: |
+    - op: replace
+      path: /metadata/name
+      value: resources-db
+    - op: replace
+      path: /spec/selector/app
+      value: resources-db
+- target:
+    kind: Deployment
+    name: resources
+  patch: |
+    - op: replace
+      path: /spec/template/spec/containers/0/env/0/valueFrom/secretKeyRef/name
+      value: demo-secrets
+    - op: replace
+      path: /spec/template/spec/containers/0/env/1/valueFrom/secretKeyRef/name
+      value: demo-secrets
+- patch: |
+    $patch: delete
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: requests
+      namespace: repairflow-ak-pz5
+- patch: |
+    $patch: delete
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: requests
+      namespace: repairflow-ak-pz5
+- patch: |
+    $patch: delete
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: requests-config
+      namespace: repairflow-ak-pz5

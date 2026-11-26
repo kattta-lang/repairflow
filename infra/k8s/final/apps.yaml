@@ -1,0 +1,227 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-config
+data:
+  SERVICE_NAME: auth
+  AUTH_DEV_LOGIN_ENABLED: 'true'
+  AUTH_BOOTSTRAP_DISPATCHER_EMAIL: dispatcher@example.com
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth
+  labels:
+    repairflow.io/component: api
+spec:
+  selector:
+    matchLabels:
+      app: auth
+  template:
+    metadata:
+      labels:
+        app: auth
+    spec:
+      containers:
+      - name: auth
+        image: repairflow-auth:final
+        envFrom:
+        - configMapRef:
+            name: requests-config
+        - configMapRef:
+            name: auth-config
+        - configMapRef:
+            name: runtime-config
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: auth-secrets
+              key: DATABASE_URL
+        - name: RABBITMQ_URL
+          valueFrom:
+            secretKeyRef:
+              name: auth-secrets
+              key: RABBITMQ_URL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth
+spec:
+  selector:
+    app: auth
+  ports:
+  - name: http
+    port: 8000
+    targetPort: 8000
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: resources-config
+data:
+  SERVICE_NAME: resources
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: resources
+  labels:
+    repairflow.io/component: api
+spec:
+  selector:
+    matchLabels:
+      app: resources
+  template:
+    metadata:
+      labels:
+        app: resources
+    spec:
+      containers:
+      - name: resources
+        image: repairflow-resources:final
+        envFrom:
+        - configMapRef:
+            name: requests-config
+        - configMapRef:
+            name: resources-config
+        - configMapRef:
+            name: runtime-config
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: resources-secrets
+              key: DATABASE_URL
+        - name: RABBITMQ_URL
+          valueFrom:
+            secretKeyRef:
+              name: resources-secrets
+              key: RABBITMQ_URL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: resources
+spec:
+  selector:
+    app: resources
+  ports:
+  - name: http
+    port: 8000
+    targetPort: 8000
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: assignment-config
+data:
+  SERVICE_NAME: assignment
+  ASSIGNMENT_CONFIRM_TIMEOUT_SECONDS: '900'
+  ASSIGNMENT_MAX_ATTEMPTS: '3'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: assignment
+  labels:
+    repairflow.io/component: api
+spec:
+  selector:
+    matchLabels:
+      app: assignment
+  template:
+    metadata:
+      labels:
+        app: assignment
+    spec:
+      containers:
+      - name: assignment
+        image: repairflow-assignment:final
+        envFrom:
+        - configMapRef:
+            name: requests-config
+        - configMapRef:
+            name: assignment-config
+        - configMapRef:
+            name: runtime-config
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: assignment-secrets
+              key: DATABASE_URL
+        - name: RABBITMQ_URL
+          valueFrom:
+            secretKeyRef:
+              name: assignment-secrets
+              key: RABBITMQ_URL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: assignment
+spec:
+  selector:
+    app: assignment
+  ports:
+  - name: http
+    port: 8000
+    targetPort: 8000
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notifications-config
+data:
+  SERVICE_NAME: notifications
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifications
+  labels:
+    repairflow.io/component: api
+spec:
+  selector:
+    matchLabels:
+      app: notifications
+  template:
+    metadata:
+      labels:
+        app: notifications
+    spec:
+      containers:
+      - name: notifications
+        image: repairflow-notifications:final
+        envFrom:
+        - configMapRef:
+            name: requests-config
+        - configMapRef:
+            name: notifications-config
+        - configMapRef:
+            name: runtime-config
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: notifications-secrets
+              key: DATABASE_URL
+        - name: RABBITMQ_URL
+          valueFrom:
+            secretKeyRef:
+              name: notifications-secrets
+              key: RABBITMQ_URL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifications
+spec:
+  selector:
+    app: notifications
+  ports:
+  - name: http
+    port: 8000
+    targetPort: 8000

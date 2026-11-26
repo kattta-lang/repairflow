@@ -63,7 +63,7 @@ async def insert_reservation(db, **overrides):
 
 async def test_migration_creates_all_tables_and_repeated_run_preserves_data(pool):
     assert await apply_migrations(pool, MIGRATIONS) == [
-        "core/000_outbox.sql", "core/001_outbox_delivery.sql", "001_resources.sql"
+        "core/000_outbox.sql", "core/001_outbox_delivery.sql", "core/002_outbox_trace.sql", "001_resources.sql"
     ]
     assert await pool.fetchval("SELECT extname FROM pg_extension WHERE extname = 'btree_gist'") == "btree_gist"
     tables = {

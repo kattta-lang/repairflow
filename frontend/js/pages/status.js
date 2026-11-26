@@ -6,6 +6,7 @@ document.addEventListener("alpine:init", () => {
       { name: "requests", title: "Заявки", state: "checking", detail: "" },
       { name: "resources", title: "Ресурси", state: "checking", detail: "" },
       { name: "assignment", title: "Призначення", state: "checking", detail: "" },
+      { name: "notifications", title: "Сповіщення", state: "checking", detail: "" },
     ],
 
     async init() {

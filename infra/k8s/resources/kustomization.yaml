@@ -1,0 +1,53 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../requests
+patches:
+- target:
+    kind: ConfigMap
+    name: requests-config
+  patch: |
+    - op: replace
+      path: /metadata/name
+      value: resources-config
+    - op: replace
+      path: /data/SERVICE_NAME
+      value: resources
+- target:
+    kind: Service
+    name: requests
+  patch: |
+    - op: replace
+      path: /metadata/name
+      value: resources
+    - op: replace
+      path: /spec/selector/app
+      value: resources
+- target:
+    kind: Deployment
+    name: requests
+  patch: |
+    - op: replace
+      path: /metadata/name
+      value: resources
+    - op: replace
+      path: /spec/selector/matchLabels/app
+      value: resources
+    - op: replace
+      path: /spec/template/metadata/labels/app
+      value: resources
+    - op: replace
+      path: /spec/template/spec/containers/0/name
+      value: resources
+    - op: replace
+      path: /spec/template/spec/containers/0/image
+      value: repairflow-resources:pz5-mb
+    - op: replace
+      path: /spec/template/spec/containers/0/envFrom/0/configMapRef/name
+      value: resources-config
+    - op: replace
+      path: /spec/template/spec/containers/0/env/0/valueFrom/secretKeyRef/name
+      value: resources-secrets
+    - op: replace
+      path: /spec/template/spec/containers/0/env/1/valueFrom/secretKeyRef/name
+      value: resources-secrets

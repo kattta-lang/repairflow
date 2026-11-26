@@ -14,6 +14,7 @@ import logging
 import re
 import uuid
 from contextvars import ContextVar, Token
+from opentelemetry import trace
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +68,7 @@ class CorrelationMiddleware:
         raw = dict(scope.get("headers") or []).get(CORRELATION_HEADER.lower().encode())
         cid = accept_or_new(raw.decode("latin-1") if raw else None)
         token = set_correlation_id(cid)
+        trace.get_current_span().set_attribute("repairflow.correlation_id", cid)
 
         started = False
 

@@ -1,0 +1,281 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rabbitmq-data
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: rabbitmq
+  template:
+    metadata:
+      labels:
+        app: rabbitmq
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: rabbitmq
+        image: rabbitmq:3.13-management-alpine
+        ports:
+        - containerPort: 5672
+        - containerPort: 15672
+        - containerPort: 15692
+        env:
+        - name: RABBITMQ_DEFAULT_USER
+          value: admin
+        - name: RABBITMQ_NODENAME
+          value: rabbit@localhost
+        - name: RABBITMQ_DEFAULT_PASS
+          valueFrom:
+            secretKeyRef:
+              name: broker-secrets
+              key: RABBITMQ_ADMIN_PASSWORD
+        readinessProbe:
+          exec: &id001
+            command:
+            - rabbitmq-diagnostics
+            - -q
+            - check_running
+          periodSeconds: 10
+          timeoutSeconds: 5
+        livenessProbe:
+          exec: *id001
+          periodSeconds: 10
+          timeoutSeconds: 5
+          initialDelaySeconds: 40
+          failureThreshold: 6
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/rabbitmq
+        - name: rabbitmq-plugins
+          mountPath: /etc/rabbitmq/enabled_plugins
+          subPath: enabled_plugins
+          readOnly: true
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: rabbitmq-data
+      - name: rabbitmq-plugins
+        configMap:
+          name: rabbitmq-plugins
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+spec:
+  selector:
+    app: rabbitmq
+  ports:
+  - name: p5672
+    port: 5672
+    targetPort: 5672
+  - name: p15672
+    port: 15672
+    targetPort: 15672
+  - name: p15692
+    port: 15692
+    targetPort: 15692
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: rabbitmq-init
+spec:
+  backoffLimit: 5
+  template:
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      containers:
+      - name: init
+        image: python:3.12-slim
+        command:
+        - python
+        - /init/init_topology.py
+        env:
+        - name: RABBITMQ_ADMIN_USER
+          value: admin
+        - name: RABBITMQ_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: broker-secrets
+              key: RABBITMQ_ADMIN_PASSWORD
+        - name: RABBITMQ_AUTH_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: broker-secrets
+              key: RABBITMQ_AUTH_PASSWORD
+        - name: RABBITMQ_REQUESTS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: broker-secrets
+              key: RABBITMQ_REQUESTS_PASSWORD
+        - name: RABBITMQ_RESOURCES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: broker-secrets
+              key: RABBITMQ_RESOURCES_PASSWORD
+        - name: RABBITMQ_ASSIGNMENT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: broker-secrets
+              key: RABBITMQ_ASSIGNMENT_PASSWORD
+        - name: RABBITMQ_NOTIFICATIONS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: broker-secrets
+              key: RABBITMQ_NOTIFICATIONS_PASSWORD
+        volumeMounts:
+        - name: rabbitmq-topology
+          mountPath: /init
+          readOnly: true
+      volumes:
+      - name: rabbitmq-topology
+        configMap:
+          name: rabbitmq-topology
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        ports:
+        - containerPort: 6379
+        env:
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: redis-secrets
+              key: REDIS_PASSWORD
+        command:
+        - sh
+        - -c
+        - exec redis-server --appendonly yes --requirepass "$REDIS_PASSWORD"
+        readinessProbe:
+          exec: &id001
+            command:
+            - sh
+            - -c
+            - REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping
+          periodSeconds: 5
+          timeoutSeconds: 3
+        livenessProbe:
+          exec: *id001
+          periodSeconds: 5
+          timeoutSeconds: 3
+          initialDelaySeconds: 40
+          failureThreshold: 6
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: redis-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+spec:
+  selector:
+    app: redis
+  ports:
+  - name: p6379
+    port: 6379
+    targetPort: 6379
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: frontend
+        image: repairflow-frontend:final
+        ports:
+        - containerPort: 80
+        env:
+        - name: DNS_RESOLVER
+          value: kube-dns.kube-system.svc.cluster.local
+        - name: SERVICE_DNS_SUFFIX
+          value: .repairflow-final.svc.cluster.local
+        readinessProbe:
+          httpGet: &id001
+            path: /
+            port: 80
+          periodSeconds: 5
+          timeoutSeconds: 3
+        livenessProbe:
+          httpGet: *id001
+          periodSeconds: 5
+          timeoutSeconds: 3
+          initialDelaySeconds: 40
+          failureThreshold: 6
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  selector:
+    app: frontend
+  ports:
+  - name: p80
+    port: 80
+    targetPort: 80

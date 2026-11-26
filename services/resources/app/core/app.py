@@ -18,6 +18,7 @@
 
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
+import os
 from pathlib import Path
 
 import aio_pika
@@ -37,6 +38,7 @@ from .messaging import Handler, HttpTransport, OutboxRelay, internal_router
 from .migrations import apply_migrations
 from .security import JwksKeySource, KeySource, Principal, TokenVerifier, current_principal
 from .amqp import AmqpConsumer, AmqpTransport
+from .tracing import configure_tracing
 
 # Корінь сервісу: /app у контейнері; міграції — /app/migrations.
 SERVICE_ROOT = Path(__file__).resolve().parents[2]
@@ -151,4 +153,5 @@ def build_app(
     # Останнім доданий middleware — зовнішній. Correlation ID має бути
     # зовнішнім, щоб і помилка в будь-якому іншому middleware отримала його.
     app.add_middleware(CorrelationMiddleware)
+    configure_tracing(app, settings.service_name if settings else os.getenv("SERVICE_NAME", "repairflow"))
     return app

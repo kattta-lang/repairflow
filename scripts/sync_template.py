@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "templates" / "service"
-SERVICES = ["auth", "requests", "resources", "assignment"]
+SERVICES = ["auth", "requests", "resources", "assignment", "notifications"]
 
 # Шляхи відносно кореня шаблону: файли й теки, які повністю належать шаблону.
 GENERATED_FILES = ["Dockerfile", "requirements-dev.txt", "pytest.ini", "tests/conftest.py"]

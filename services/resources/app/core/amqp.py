@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 import aio_pika
+from opentelemetry import trace
 from pydantic import ValidationError
 
 from .correlation import set_correlation_id
@@ -16,7 +17,8 @@ from .messaging import COMMANDS, COMMANDS_EXCHANGE, EVENTS_EXCHANGE, Envelope, M
 
 log = logging.getLogger(__name__)
 QUEUES = {"requests": ("requests.events",), "assignment": ("assignment.events",),
-          "resources": ("resources.commands", "resources.events"), "auth": ()}
+          "resources": ("resources.commands", "resources.events"), "auth": (),
+          "notifications": ("notifications.events",)}
 
 
 def message_type(routing_key):
@@ -103,6 +105,9 @@ class AmqpConsumer:
                 await incoming.reject(requeue=False)
                 return
             token = set_correlation_id(envelope.correlation_id)
+            span = trace.get_current_span()
+            span.set_attribute("repairflow.correlation_id", envelope.correlation_id)
+            span.set_attribute("messaging.message.id", str(envelope.message_id))
             for attempt in range(3):
                 try:
                     await receive_message(self.pool, self.handlers, envelope)

@@ -138,6 +138,13 @@ SERVICE_PERMISSIONS = {
     "assignment": {"write": only(EVENTS, COMMANDS), "read": only("assignment.events")},
 }
 
+if os.environ.get("RABBITMQ_NOTIFICATIONS_PASSWORD"):
+    EVENT_SUBSCRIPTIONS["notifications.events"] = [
+        "request.created", "order.issued", "assignment.accepted", "assignment.rejected",
+        "assignment.expired", "assignment.failed", "request.cancelled", "request.closed",
+    ]
+    SERVICE_PERMISSIONS["notifications"] = {"write": only(), "read": only("notifications.events")}
+
 
 def main() -> None:
     wait_for_broker()

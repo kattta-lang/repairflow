@@ -1,0 +1,72 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    project: repairflow
+scrape_configs:
+- job_name: prometheus
+  static_configs:
+  - targets:
+    - localhost:9090
+- job_name: rabbitmq
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - rabbitmq:15692
+- job_name: rabbitmq-queues
+  metrics_path: /metrics/detailed
+  params:
+    family:
+    - queue_coarse_metrics
+    - queue_consumer_count
+  static_configs:
+  - targets:
+    - rabbitmq:15692
+- job_name: repairflow-services
+  kubernetes_sd_configs:
+  - role: pod
+    namespaces:
+      names:
+      - repairflow-final
+  relabel_configs:
+  - &id001
+    source_labels:
+    - __meta_kubernetes_pod_annotation_prometheus_io_scrape
+    action: keep
+    regex: 'true'
+  - &id002
+    source_labels:
+    - __meta_kubernetes_pod_container_port_number
+    action: keep
+    regex: '8000'
+  - &id003
+    source_labels:
+    - __meta_kubernetes_pod_phase
+    action: keep
+    regex: Running
+  - &id004
+    source_labels:
+    - __meta_kubernetes_pod_ip
+    target_label: __address__
+    replacement: $1:8000
+  - &id005
+    source_labels:
+    - __meta_kubernetes_pod_label_app
+    target_label: service
+- job_name: assignment-saga
+  metrics_path: /internal/saga-metrics
+  kubernetes_sd_configs:
+  - role: pod
+    namespaces:
+      names:
+      - repairflow-final
+  relabel_configs:
+  - *id001
+  - *id002
+  - *id003
+  - *id004
+  - *id005
+  - source_labels:
+    - service
+    action: keep
+    regex: assignment

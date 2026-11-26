@@ -1,5 +1,15 @@
 # RepairFlow — Infrastructure Details
 
+**Актуальна інтеграція ПЗ5:** повний стек працює в Docker Desktop Kubernetes
+kind, namespace `repairflow-final`, а не в окремо встановленому k3s.
+П’ять API по дві репліки, п’ять PostgreSQL 16, RabbitMQ, Redis, Celery worker/beat,
+Frontend, Prometheus, Grafana і Tempo; 11 PVC. [Запуск і перевірки](final-demo.md).
+Спільні probes/security/graceful shutdown успадковано від маніфестів Requests
+через Kustomize replacements. Початкова таблиця нижче описує базу ПЗ3;
+для ПЗ5 додано Celery 5.7.0, OpenTelemetry SDK/OTLP 1.45.2,
+інструментацію 0.66b2 і Tempo 2.7.2. Панелі доступні через localhost port-forward.
+Публічний Ingress/TLS і зовнішній OAuth не розгорнуто для локального стенда.
+
 Детальна схема-план мікросервісної архітектури з урахуванням
 інфраструктури. Стан: ПЗ3, етап 0 — інфраструктура задокеризована й
 перевірена; сервіси побудовані на спільному шаблоні (docs/common-code.md),
@@ -12,7 +22,7 @@ Auth з входом через Google і каркас фронтенду гот
 | Середовище | Чим розгортається | Коли |
 |---|---|---|
 | Локальна розробка | Docker Compose, один файл `docker-compose.yml` | ПЗ2–ПЗ4 |
-| Демонстрація / кластер | k3s, маніфести на кожен сервіс | ПЗ5 |
+| Демонстрація / кластер | Docker Desktop Kubernetes kind, Kustomize | ПЗ5 |
 
 Обидва середовища використовують ті самі образи. Різняться лише способом
 запуску та джерелом секретів: `.env` локально, Secrets у кластері.
