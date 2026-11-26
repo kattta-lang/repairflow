@@ -1,0 +1,43 @@
+{
+  "checked_at": "2026-11-26T11:41:59.155Z",
+  "base": "http://localhost:18104",
+  "checks": [
+    {
+      "name": "Авторизований диспетчер",
+      "passed": true
+    },
+    {
+      "name": "Початковий список завантажено",
+      "passed": true
+    },
+    {
+      "name": "Порожній результат пошуку",
+      "passed": true
+    },
+    {
+      "name": "Фільтр статусу",
+      "passed": true
+    },
+    {
+      "name": "Наступна сторінка",
+      "passed": true
+    },
+    {
+      "name": "Історія адреси завантажена",
+      "passed": true
+    },
+    {
+      "name": "В історії немає персональних полів",
+      "passed": true
+    },
+    {
+      "name": "Чотири сервіси ready",
+      "passed": true
+    },
+    {
+      "name": "Немає помилок JavaScript",
+      "passed": true
+    }
+  ],
+  "errors": []
+}
