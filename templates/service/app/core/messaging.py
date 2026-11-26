@@ -233,6 +233,8 @@ class OutboxRelay:
         """Одна пачка: до batch повідомлень, кожне — бронь, надсилання, результат."""
         delivered = 0
         for _ in range(self.batch):
+            if self._stop.is_set():
+                break
             row = await self._claim()
             if row is None:
                 break
@@ -243,10 +245,13 @@ class OutboxRelay:
         self._stop.clear()
         self._task = asyncio.create_task(self._loop())
 
-    async def stop(self) -> None:
+    async def stop(self, timeout_seconds: float = 10) -> None:
         self._stop.set()
         if self._task is not None:
-            await self._task
+            try:
+                await asyncio.wait_for(self._task, timeout=timeout_seconds)
+            except asyncio.TimeoutError:
+                log.warning("доставку перервано під час зупинки; outbox залишено для повтору")
 
     async def _loop(self) -> None:
         while not self._stop.is_set():

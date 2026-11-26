@@ -14,7 +14,7 @@ import pytest
 from app.core.amqp import AmqpConsumer, AmqpTransport, message_type
 from app.core.config import load_settings
 from app.core.correlation import get_correlation_id
-from app.core.messaging import OutboxRelay, TemporaryDeliveryError
+from app.core.messaging import HttpTransport, OutboxRelay, TemporaryDeliveryError
 from app.handlers import HANDLERS
 from app.main import create_app
 
@@ -157,6 +157,7 @@ async def test_transient_handler_retry_then_commit_once(svc, broker):
     assert await svc.pool.fetchval('SELECT count(*) FROM processed_message')==1
 
 
+
 async def test_amqp_application_lifecycle_and_readiness(db_url,test_key_source):
     settings=load_settings({'SERVICE_NAME':'requests','DATABASE_URL':db_url,
         'RABBITMQ_URL':os.environ['AMQP_TEST_URL'],'MESSAGING_TRANSPORT':'amqp'})
@@ -188,6 +189,19 @@ async def test_shutdown_waits_for_handler_transaction(svc, broker):
     consumer.subscriptions.clear()
     assert (await svc.row(card['id']))['status']=='assigned'
     assert await svc.pool.fetchval('SELECT count(*) FROM processed_message')==1
+
+    # Завислий транспорт не затримує завершення на цілу пачку outbox.
+    sending=asyncio.Event()
+    async def blocked(request):
+        sending.set()
+        await asyncio.Event().wait()
+    async with httpx.AsyncClient(transport=httpx.MockTransport(blocked)) as http:
+        await svc.pool.execute('UPDATE outbox SET next_attempt_at=now()')
+        relay=OutboxRelay(svc.pool,HttpTransport(http),.01)
+        relay.start()
+        await asyncio.wait_for(sending.wait(),timeout=3)
+        await relay.stop(timeout_seconds=.05)
+    assert await svc.pool.fetchval('SELECT published_at IS NULL AND failed_at IS NULL FROM outbox')
 
 
 def test_transport_configuration_is_explicit():
