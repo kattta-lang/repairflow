@@ -36,6 +36,7 @@ from .log import setup_logging
 from .messaging import Handler, HttpTransport, OutboxRelay, internal_router
 from .migrations import apply_migrations
 from .security import JwksKeySource, KeySource, Principal, TokenVerifier, current_principal
+from .amqp import AmqpConsumer, AmqpTransport
 
 # Корінь сервісу: /app у контейнері; міграції — /app/migrations.
 SERVICE_ROOT = Path(__file__).resolve().parents[2]
@@ -62,6 +63,8 @@ def build_app(
         broker = None
         http = httpx.AsyncClient(timeout=s.internal_timeout_seconds)
         relay = None
+        consumer = None
+        channel = None
         started = False
         try:
             await apply_migrations(app.state.pool, SERVICE_ROOT / "migrations")
@@ -73,11 +76,23 @@ def build_app(
             if on_startup is not None:
                 await on_startup(app)
             started = True
-            relay = OutboxRelay(app.state.pool, HttpTransport(http), s.outbox_poll_seconds)
+            transport = HttpTransport(http)
+            if s.messaging_transport == "amqp":
+                channel = await broker.channel(publisher_confirms=True, on_return_raises=True)
+                transport = AmqpTransport(channel)
+                consumer_channel = await broker.channel()
+                consumer = AmqpConsumer(app.state.pool, consumer_channel, handlers or {}, s.service_name)
+                await consumer.start()
+            app.state.consumer = consumer
+            app.state.stopping = False
+            relay = OutboxRelay(app.state.pool, transport, s.outbox_poll_seconds)
             relay.start()
             yield
         finally:
             try:
+                app.state.stopping = True
+                if consumer is not None:
+                    await consumer.stop()
                 if relay is not None:
                     await relay.stop()
                 # on_shutdown — поки пул і брокер ще відкриті.
@@ -106,8 +121,11 @@ def build_app(
         except Exception:
             pass
         if app.state.settings.rabbitmq_url:
-            checks["broker"] = bool(app.state.broker and not app.state.broker.is_closed)
-        ok = all(checks.values())
+            checks["broker"] = bool(app.state.broker and not app.state.broker.is_closed
+                                    and app.state.broker.connected.is_set())
+        if app.state.settings.messaging_transport == "amqp":
+            checks["consumer"] = bool(app.state.consumer and not app.state.consumer.channel.is_closed)
+        ok = all(checks.values()) and not app.state.stopping
         return JSONResponse(
             status_code=200 if ok else 503,
             content={"service": app.state.settings.service_name, "ready": ok, "checks": checks},

@@ -267,6 +267,27 @@ class Envelope(BaseModel):
     payload: dict
 
 
+async def receive_message(pool, handlers, envelope):
+    handler = handlers.get(envelope.routing_key)
+    if handler is None:
+        raise MessageRejected("Обробник повідомлення відсутній")
+    message = Message(envelope.routing_key, envelope.message_id,
+                      accept_or_new(envelope.correlation_id), envelope.payload)
+    token = set_correlation_id(message.correlation_id)
+    try:
+        async with transaction(pool) as conn:
+            fresh = await conn.fetchval(
+                "INSERT INTO processed_message (message_id) VALUES ($1) ON CONFLICT DO NOTHING RETURNING message_id",
+                message.message_id,
+            )
+            if fresh is None:
+                return {"status": "duplicate"}
+            await handler(conn, message)
+        return {"status": "processed"}
+    finally:
+        token.var.reset(token)
+
+
 def internal_router(handlers: Mapping[str, Handler]) -> APIRouter:
     router = APIRouter()
 
@@ -280,26 +301,9 @@ def internal_router(handlers: Mapping[str, Handler]) -> APIRouter:
                 # відмова — повідомлення дочекається в outbox відправника.
                 raise ApiError(503, "handler_not_ready", f"Обробник {envelope.routing_key} ще не готовий")
             raise ApiError(422, "unknown_routing_key", f"Сервіс не обробляє {envelope.routing_key}")
-        message = Message(
-            routing_key=envelope.routing_key,
-            message_id=envelope.message_id,
-            correlation_id=accept_or_new(envelope.correlation_id),
-            payload=envelope.payload,
-        )
-        token = set_correlation_id(message.correlation_id)
         try:
-            async with transaction(request.app.state.pool) as conn:
-                fresh = await conn.fetchval(
-                    "INSERT INTO processed_message (message_id) VALUES ($1) ON CONFLICT DO NOTHING RETURNING message_id",
-                    message.message_id,
-                )
-                if fresh is None:
-                    return {"status": "duplicate"}
-                await handler(conn, message)
+            return await receive_message(request.app.state.pool, handlers, envelope)
         except MessageRejected as exc:
             raise ApiError(422, "message_rejected", str(exc))
-        finally:
-            token.var.reset(token)
-        return {"status": "processed"}
 
     return router

@@ -21,9 +21,15 @@ class Settings:
     log_level: str
     outbox_poll_seconds: float
     internal_timeout_seconds: float
+    messaging_transport: str = "http"
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
+    transport = env.get("MESSAGING_TRANSPORT", "http")
+    if transport not in {"http", "amqp"}:
+        raise ValueError("MESSAGING_TRANSPORT: очікується http або amqp")
+    if transport == "amqp" and not env.get("RABBITMQ_URL"):
+        raise ValueError("Для AMQP потрібний RABBITMQ_URL")
     return Settings(
         service_name=env["SERVICE_NAME"],
         database_url=env["DATABASE_URL"],
@@ -34,4 +40,5 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         log_level=env.get("LOG_LEVEL", "info"),
         outbox_poll_seconds=float(env.get("OUTBOX_POLL_SECONDS", "1.0")),
         internal_timeout_seconds=float(env.get("INTERNAL_TIMEOUT_SECONDS", "5.0")),
+        messaging_transport=transport,
     )
