@@ -1,0 +1,49 @@
+name: repairflow-requests-test
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: ${PZ4_TEST_PASSWORD:?Set a separate local test password}
+    healthcheck:
+      test: [CMD, pg_isready, -U, test]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: ${PZ4_TEST_PASSWORD}
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, ping]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  init:
+    image: python:3.12-slim
+    volumes:
+      - ../rabbitmq/init_topology.py:/init.py:ro
+    command: [python, /init.py]
+    environment:
+      RABBITMQ_ADMIN_USER: admin
+      RABBITMQ_ADMIN_PASSWORD: ${PZ4_TEST_PASSWORD}
+      RABBITMQ_AUTH_PASSWORD: ${PZ4_TEST_PASSWORD}
+      RABBITMQ_REQUESTS_PASSWORD: ${PZ4_TEST_PASSWORD}
+      RABBITMQ_RESOURCES_PASSWORD: ${PZ4_TEST_PASSWORD}
+      RABBITMQ_ASSIGNMENT_PASSWORD: ${PZ4_TEST_PASSWORD}
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+  tests:
+    build: {context: ../../services/requests, target: test}
+    environment:
+      SERVICE_NAME: requests
+      DATABASE_URL: postgresql://test:${PZ4_TEST_PASSWORD}@db:5432/test
+      AMQP_TEST_URL: amqp://requests:${PZ4_TEST_PASSWORD}@rabbitmq:5672/
+      AMQP_PUBLISHER_URL: amqp://assignment:${PZ4_TEST_PASSWORD}@rabbitmq:5672/
+      AMQP_ADMIN_URL: amqp://admin:${PZ4_TEST_PASSWORD}@rabbitmq:5672/
+    volumes:
+      - ../../docs/pz4/results:/results
+    depends_on:
+      db: {condition: service_healthy}
+      init: {condition: service_completed_successfully}

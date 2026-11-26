@@ -1,13 +1,15 @@
 """HTTP API ПЗ3; перевірки ролі й власника виконуються на сервері."""
 
 from uuid import UUID
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from app import service
 from app.core.db import transaction
 from app.core.security import Principal, current_principal, require_role
 from app.models import CreateRequest
+from app.search import AddressQuery, RequestQuery, page
 
 router = APIRouter()
 
@@ -22,6 +24,18 @@ async def create(body: CreateRequest, request: Request, user: Principal = Depend
 async def my(request: Request, user: Principal = Depends(require_role("client"))):
     rows = await request.app.state.pool.fetch("SELECT * FROM request WHERE client_id=$1 ORDER BY created_at DESC,id", user.id)
     return [service.card(row) for row in rows]
+
+
+@router.get("/requests")
+async def search(request: Request, query: Annotated[RequestQuery, Query()],
+                 user: Principal = Depends(require_role("dispatcher"))):
+    return await page(request.app.state.pool, query)
+
+
+@router.get("/requests/by-address")
+async def by_address(request: Request, query: Annotated[AddressQuery, Query()],
+                     user: Principal = Depends(require_role("dispatcher"))):
+    return await page(request.app.state.pool, query)
 
 
 @router.get("/requests/{request_id}")

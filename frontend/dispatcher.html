@@ -11,6 +11,7 @@
   <script defer src="/js/pages/dispatcher.js"></script>
   <script defer src="/js/pages/dispatcher-queue.js"></script>
   <script defer src="/js/pages/dispatcher-resources.js"></script>
+  <script defer src="/js/pages/dispatcher-requests.js"></script>
   <script defer src="/vendor/alpine.min.js"></script>
 </head>
 <body>
@@ -213,6 +214,41 @@
             </template>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="rf-card p-4 mb-4" x-data="requestSearch" id="request-search">
+      <h2 class="h5 mb-3">Пошук заявок</h2>
+      <p class="small text-secondary">Пошук за адресою та описом. Контакти доступні лише диспетчеру.</p>
+      <form class="row g-2 mb-3" @submit.prevent="load(0)">
+        <div class="col-md-4"><label class="form-label small">Текст пошуку<input class="form-control" x-model="form.q" maxlength="200"></label></div>
+        <div class="col-md-4"><label class="form-label small">Статус<select class="form-select" x-model="form.status"><option value="">Усі</option><template x-for="(name, code) in statuses" :key="code"><option :value="code" x-text="name"></option></template></select></label></div>
+        <div class="col-md-4"><label class="form-label small">Тип робіт<select class="form-select" x-model="form.work_type"><option value="">Усі</option><template x-for="code in workTypes" :key="code"><option :value="code" x-text="workTypeName(code)"></option></template></select></label></div>
+        <div class="col-md-4"><label class="form-label small">Район<select class="form-select" x-model="form.district"><option value="">Усі</option><template x-for="code in districts" :key="code"><option :value="code" x-text="districtName(code)"></option></template></select></label></div>
+        <div class="col-md-4"><label class="form-label small">ID майстра<input class="form-control" x-model.trim="form.master_id" placeholder="UUID" maxlength="36"></label></div>
+        <div class="col-md-2"><label class="form-label small">Сортування<select class="form-select" x-model="form.sort"><option value="created_at">Створення</option><option value="updated_at">Оновлення</option></select></label></div>
+        <div class="col-md-2"><label class="form-label small">Порядок<select class="form-select" x-model="form.order"><option value="desc">Новіші</option><option value="asc">Старіші</option></select></label></div>
+        <div><button class="btn btn-primary btn-sm" :disabled="loading">Знайти</button></div>
+      </form>
+      <p class="text-danger small" role="alert" x-show="error" x-text="error"></p>
+      <p class="small" x-show="!loading &amp;&amp; !items.length">Заявок не знайдено.</p>
+      <div class="table-responsive"><table class="table table-sm align-middle">
+        <thead><tr><th>Адреса / проблема</th><th>Статус</th><th>Майстер</th><th>Контакт клієнта</th><th></th></tr></thead>
+        <tbody><template x-for="item in items" :key="item.id"><tr>
+          <td><div x-text="item.address"></div><div class="small text-secondary" x-text="item.description"></div><div class="small" x-text="formatTime(item.created_at)"></div></td>
+          <td x-text="statuses[item.status]"></td><td x-text="item.master_name || 'Не призначений'"></td>
+          <td><div x-text="item.contact_name"></div><div x-text="item.contact_phone"></div></td>
+          <td><button class="btn btn-outline-secondary btn-sm" :disabled="loading" @click="showHistory(item)">Історія адреси</button></td>
+        </tr></template></tbody>
+      </table></div>
+      <div class="d-flex gap-3 align-items-center mb-4"><button class="btn btn-outline-secondary btn-sm" :disabled="loading || offset === 0" @click="load(offset-limit)">Назад</button><span class="small" x-text="'Знайдено: ' + total + ', пропущено: ' + offset"></span><button class="btn btn-outline-secondary btn-sm" :disabled="loading || offset+limit >= total" @click="load(offset+limit)">Далі</button></div>
+      <h3 class="h6">Історія заявок за адресою</h3>
+      <p class="small text-secondary">Точна адреса без урахування регістру, зайвих пробілів і розділових знаків. Без контактів та особистих описів інших клієнтів.</p>
+      <form class="d-flex gap-2 mb-3" @submit.prevent="addressHistory(0)"><input class="form-control" aria-label="Адреса для історії" x-model="historyAddress" maxlength="1000" required><button class="btn btn-outline-primary btn-sm" :disabled="loading">Переглянути</button></form>
+      <div x-show="historyLoaded">
+        <p class="small" x-text="'Попередніх звернень: ' + historyTotal"></p>
+        <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Створено</th><th>Тип робіт</th><th>Статус</th></tr></thead><tbody><template x-for="item in historyItems" :key="item.id"><tr><td x-text="formatTime(item.created_at)"></td><td x-text="workTypeName(item.work_type)"></td><td x-text="statuses[item.status]"></td></tr></template></tbody></table></div>
+        <div class="d-flex gap-3"><button class="btn btn-outline-secondary btn-sm" :disabled="loading || historyOffset === 0" @click="addressHistory(historyOffset-limit)">Назад</button><button class="btn btn-outline-secondary btn-sm" :disabled="loading || historyOffset+limit >= historyTotal" @click="addressHistory(historyOffset+limit)">Далі</button></div>
       </div>
     </section>
   </main>
