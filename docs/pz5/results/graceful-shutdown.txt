@@ -1,0 +1,10 @@
+auth: {"ts": "2026-11-26T12:16:01.370067+00:00", "level": "info", "service": "auth", "correlation_id": "", "logger": "uvicorn.error", "message": "Shutting down"}
+auth: {"ts": "2026-11-26T12:16:01.482740+00:00", "level": "info", "service": "auth", "correlation_id": "", "logger": "uvicorn.error", "message": "Application shutdown complete."}
+requests: {"ts": "2026-11-26T12:16:08.260949+00:00", "level": "info", "service": "requests", "correlation_id": "", "logger": "uvicorn.error", "message": "Shutting down"}
+requests: {"ts": "2026-11-26T12:16:08.369380+00:00", "level": "info", "service": "requests", "correlation_id": "", "logger": "uvicorn.error", "message": "Application shutdown complete."}
+resources: {"ts": "2026-11-26T12:16:15.012945+00:00", "level": "info", "service": "resources", "correlation_id": "", "logger": "uvicorn.error", "message": "Shutting down"}
+resources: {"ts": "2026-11-26T12:16:15.122299+00:00", "level": "info", "service": "resources", "correlation_id": "", "logger": "uvicorn.error", "message": "Application shutdown complete."}
+assignment: {"ts": "2026-11-26T12:16:21.689957+00:00", "level": "info", "service": "assignment", "correlation_id": "", "logger": "uvicorn.error", "message": "Shutting down"}
+assignment: {"ts": "2026-11-26T12:16:21.796815+00:00", "level": "info", "service": "assignment", "correlation_id": "", "logger": "uvicorn.error", "message": "Application shutdown complete."}
+notifications: {"ts": "2026-11-26T12:16:28.517160+00:00", "level": "info", "service": "notifications", "correlation_id": "", "logger": "uvicorn.error", "message": "Shutting down"}
+notifications: {"ts": "2026-11-26T12:16:28.625510+00:00", "level": "info", "service": "notifications", "correlation_id": "", "logger": "uvicorn.error", "message": "Application shutdown complete."}

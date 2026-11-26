@@ -1,0 +1,55 @@
+{
+  "checked_at": "2026-11-26T11:42:01.390Z",
+  "base": "http://localhost:18104",
+  "checks": [
+    {
+      "name": "Авторизований диспетчер",
+      "passed": true
+    },
+    {
+      "name": "Довідники завантажено",
+      "passed": true
+    },
+    {
+      "name": "Пошук назви без урахування регістру",
+      "passed": true
+    },
+    {
+      "name": "Пошук артикулу",
+      "passed": true
+    },
+    {
+      "name": "Порожній пошук",
+      "passed": true
+    },
+    {
+      "name": "Лише доступні матеріали",
+      "passed": true
+    },
+    {
+      "name": "Фільтр відсутніх матеріалів",
+      "passed": true
+    },
+    {
+      "name": "Графік завантажено",
+      "passed": true
+    },
+    {
+      "name": "Фільтр звільнених броней",
+      "passed": true
+    },
+    {
+      "name": "Фільтр активних броней",
+      "passed": true
+    },
+    {
+      "name": "Чотири сервіси ready",
+      "passed": true
+    },
+    {
+      "name": "Немає помилок JavaScript",
+      "passed": true
+    }
+  ],
+  "errors": []
+}

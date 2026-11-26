@@ -1,0 +1,67 @@
+{
+  "checked_at": "2026-11-26T12:39:05.965Z",
+  "checks": [
+    {
+      "name": "Сесія client",
+      "passed": true
+    },
+    {
+      "name": "Сесія master1",
+      "passed": true
+    },
+    {
+      "name": "Сесія master2",
+      "passed": true
+    },
+    {
+      "name": "Сесія dispatcher",
+      "passed": true
+    },
+    {
+      "name": "Створення через форму",
+      "passed": true
+    },
+    {
+      "name": "Автоматичне призначення",
+      "passed": true
+    },
+    {
+      "name": "Наряд у власного майстра",
+      "passed": true
+    },
+    {
+      "name": "Прийняття роботи",
+      "passed": true
+    },
+    {
+      "name": "Закриття роботи",
+      "passed": true
+    },
+    {
+      "name": "Сповіщення клієнта",
+      "passed": true
+    },
+    {
+      "name": "Списання матеріалу",
+      "passed": true
+    },
+    {
+      "name": "П’ять сервісів ready",
+      "passed": true
+    },
+    {
+      "name": "Grafana показує дашборд",
+      "passed": true
+    },
+    {
+      "name": "RabbitMQ показує реальні черги",
+      "passed": true
+    },
+    {
+      "name": "Без помилок JavaScript у застосунку",
+      "passed": true
+    }
+  ],
+  "request_id": "ca45c3d5-2d0a-4cfe-8d46-19405232d655",
+  "closed": true
+}

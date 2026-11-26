@@ -1,0 +1,14 @@
+{
+  "namespace": "repairflow-final",
+  "readiness_became_false": true,
+  "liveness_restarted_container": true,
+  "survivor_ready": 200,
+  "replicas_after": 2,
+  "events": [
+    "Startup probe failed: Get \"http://10.244.0.39:8000/health\": dial tcp 10.244.0.39:8000: connect: connection refused",
+    "Readiness probe failed: HTTP probe failed with statuscode: 503",
+    "Liveness probe failed: Get \"http://10.244.0.39:8000/health\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)",
+    "Readiness probe failed: Get \"http://10.244.0.39:8000/ready\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)",
+    "Container requests failed liveness probe, will be restarted"
+  ]
+}

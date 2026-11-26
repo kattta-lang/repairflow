@@ -1,0 +1,137 @@
+{
+  "checked_at": "2026-11-26T12:41:56.449725+00:00",
+  "namespace": "repairflow-final",
+  "context": "docker-desktop",
+  "deployments": {
+    "assignment": {
+      "desired": 2,
+      "ready": 2,
+      "images": [
+        "repairflow-assignment:final"
+      ]
+    },
+    "assignment-beat": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "repairflow-assignment:final"
+      ]
+    },
+    "assignment-db": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "postgres:16-alpine"
+      ]
+    },
+    "assignment-worker": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "repairflow-assignment:final"
+      ]
+    },
+    "auth": {
+      "desired": 2,
+      "ready": 2,
+      "images": [
+        "repairflow-auth:final"
+      ]
+    },
+    "auth-db": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "postgres:16-alpine"
+      ]
+    },
+    "frontend": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "repairflow-frontend:final"
+      ]
+    },
+    "grafana": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "grafana/grafana:11.4.0"
+      ]
+    },
+    "notifications": {
+      "desired": 2,
+      "ready": 2,
+      "images": [
+        "repairflow-notifications:final"
+      ]
+    },
+    "notifications-db": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "postgres:16-alpine"
+      ]
+    },
+    "prometheus": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "prom/prometheus:v3.0.1"
+      ]
+    },
+    "rabbitmq": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "rabbitmq:3.13-management-alpine"
+      ]
+    },
+    "redis": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "redis:7-alpine"
+      ]
+    },
+    "requests": {
+      "desired": 2,
+      "ready": 2,
+      "images": [
+        "repairflow-requests:final"
+      ]
+    },
+    "requests-db": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "postgres:16-alpine"
+      ]
+    },
+    "resources": {
+      "desired": 2,
+      "ready": 2,
+      "images": [
+        "repairflow-resources:final"
+      ]
+    },
+    "resources-db": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "postgres:16-alpine"
+      ]
+    },
+    "tempo": {
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "grafana/tempo:2.7.2"
+      ]
+    }
+  },
+  "pvc_bound": 11,
+  "celery_worker_ping": true,
+  "secrets_present": 8,
+  "confirmation_timeout_seconds": "900"
+}

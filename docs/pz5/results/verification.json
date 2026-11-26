@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-26",
+  "branch": "integration/pz5",
+  "namespace": "repairflow-final",
+  "kubernetes_jobs": {
+    "auth": {
+      "tests": 107,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 107
+    },
+    "requests": {
+      "tests": 404,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 10,
+      "passed": 394
+    },
+    "resources": {
+      "tests": 184,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 8,
+      "passed": 176
+    },
+    "assignment": {
+      "tests": 115,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 115
+    },
+    "notifications": {
+      "tests": 66,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 66
+    }
+  },
+  "kubernetes_passed": 858,
+  "kubernetes_skipped": 18,
+  "isolated_amqp": {
+    "requests_passed": 403,
+    "requests_skipped": 1,
+    "resources_passed": 184,
+    "broker_restart_passed": 1
+  },
+  "e2e": {
+    "before_restarts": 9,
+    "after_restarts": 9,
+    "scenarios": "S1-S9"
+  },
+  "browser_checks": 15,
+  "deployment_evidence": "deployment.json",
+  "resilience_evidence": "resilience.json",
+  "observability_evidence": "observability.json",
+  "documents": "documents.json",
+  "security": {
+    "files_scanned": 412,
+    "private_values_found": false,
+    "prohibited_paths_found": false,
+    "private_keys_found": false
+  },
+  "resolved_during_verification": [
+    "Migration list assertions updated for new immutable core/002 migration",
+    "Celery startup/reconnect recovery: wait-Redis initContainer and actual worker ping probes",
+    "Nginx dynamic resolution uses namespace-qualified Kubernetes service names"
+  ],
+  "not_verified": [
+    "Public Ingress/TLS and domain",
+    "External Google OAuth with a real team Client ID",
+    "Whole-node failure or multi-node HA",
+    "Off-host backup storage"
+  ],
+  "existing_stands_preserved": true,
+  "published": false
+}

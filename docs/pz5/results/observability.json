@@ -1,0 +1,20 @@
+{
+  "client_notifications": true,
+  "master_notifications": true,
+  "stranger_isolation": true,
+  "api_targets_up": 10,
+  "all_prometheus_targets_up": 15,
+  "grafana_datasources": [
+    "prometheus",
+    "tempo"
+  ],
+  "trace_id": "f0895494bac915d776cf279eada2f93a",
+  "trace_services": [
+    "assignment",
+    "notifications",
+    "requests",
+    "resources"
+  ],
+  "trace_span_count": 117,
+  "trace_context_persisted_in_outbox": true
+}

@@ -1,0 +1,64 @@
+{
+  "duplicates": {
+    "copies": 8,
+    "semantic_duplicate": true,
+    "stock_unchanged": true,
+    "notification_once": true,
+    "cancelled_not_reopened": true
+  },
+  "dlq": {
+    "poison_rejected": true,
+    "own_test_message_acknowledged": true
+  },
+  "application_restarts": {
+    "services": [
+      "auth",
+      "requests",
+      "resources",
+      "assignment",
+      "notifications"
+    ],
+    "replicas_after": 2,
+    "graceful_shutdown": true,
+    "business_data_unchanged": true
+  },
+  "database_restarts": {
+    "databases": [
+      "auth",
+      "requests",
+      "resources",
+      "assignment",
+      "notifications"
+    ],
+    "pvc_data_preserved": true,
+    "signing_key_preserved": true
+  },
+  "broker_stop": {
+    "replicas_checked": 10,
+    "health": 200,
+    "ready": 503
+  },
+  "broker_persistence": {
+    "topology_and_users_preserved": true,
+    "consumers_restored": 10,
+    "redis_pod_replaced": true
+  },
+  "backups": {
+    "databases": [
+      "auth",
+      "requests",
+      "resources",
+      "assignment",
+      "notifications"
+    ],
+    "logical_backups_created": 5,
+    "temporary_restore_verified": 5,
+    "row_counts": {
+      "auth": 55,
+      "requests": 20,
+      "resources": 18,
+      "assignment": 20,
+      "notifications": 79
+    }
+  }
+}

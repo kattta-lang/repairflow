@@ -1,0 +1,37 @@
+{
+  "auth": {
+    "tests": 107,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 107
+  },
+  "requests": {
+    "tests": 404,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 10,
+    "passed": 394
+  },
+  "resources": {
+    "tests": 184,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 8,
+    "passed": 176
+  },
+  "assignment": {
+    "tests": 115,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 115
+  },
+  "notifications": {
+    "tests": 66,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 66
+  }
+}
