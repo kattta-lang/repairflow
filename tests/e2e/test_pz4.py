@@ -216,3 +216,45 @@ def test_s5_cancel_assigned_releases_both_and_finishes_saga(demo):
     saga = wait_for(lambda: demo.api("GET", "assignment", "/assignments/" + card["assignment_id"]), lambda a: a["state"] == "CANCELLED", "завершення саги")
     assert demo.bookings(card)[0]["status"] == "released" and demo.stock()["reserved"] == 0
     demo.record("S5", cancelled, saga=saga["state"], slot="released", materials_reserved=0)
+
+
+def test_s6_celery_timeout_compensates_and_retries(demo):
+    first = demo.assigned(demo.create())
+    card = demo.assigned(first['id'], 2)
+    assert card['master_id'] != first['master_id']
+    assert demo.bookings(first)[0]['status'] == 'released'
+    assert demo.stock()['reserved'] == 2
+    token = demo.master_token(card['master_id'])
+    demo.api('POST', 'assignment', f"/assignments/{card['assignment_id']}/accept", token=token)
+    wait_for(lambda: demo.request(card['id']), lambda r: r['status'] == 'in_progress', 'прийняття після таймауту')
+    closed = demo.api('POST', 'requests', f"/requests/{card['id']}/close", token=token)
+    wait_for(demo.stock, lambda m: m['reserved'] == 0 and m['on_hand'] == 18, 'списання після повторного призначення')
+    demo.record('S6', closed, celery_timeout=True, previous_master=first['master_id'], compensated=True)
+
+
+def test_s7_expired_candidates_escalate_to_dispatcher(demo):
+    first = demo.assigned(demo.create())
+    card = wait_for(lambda: demo.request(first['id']), lambda r: r['escalated'], 'ескалації після таймаутів', timeout=150)
+    assert card['status'] == 'new' and card['escalation_reason'] in {'no_candidates', 'attempts_exhausted'}
+    assert card['attempt'] >= 2
+    wait_for(demo.stock, lambda m: m['reserved'] == 0, 'компенсацій після таймаутів')
+    assert any(q['request_id'] == card['id'] for q in demo.api('GET', 'assignment', '/queue'))
+    demo.record('S7', card, automatic_escalation=True, reason=card['escalation_reason'])
+
+
+def test_s8_dispatcher_reassigns_unconfirmed_order(demo):
+    first = demo.assigned(demo.create())
+    target = next(m for m in demo.masters if m != first['master_id'])
+    demo.api('POST', 'assignment', f"/assignments/{first['assignment_id']}/reassign", {'master_id': target})
+    card = demo.assigned(first['id'], 2)
+    assert card['master_id'] == target and demo.bookings(first)[0]['status'] == 'released'
+    assert demo.stock()['reserved'] == 2
+    demo.record('S8', card, dispatcher_reassign=True, previous_master=first['master_id'])
+
+
+def test_s9_equal_windows_use_less_loaded_master(demo):
+    first = demo.assigned(demo.create())
+    second = demo.assigned(demo.create())
+    assert first['master_id'] != second['master_id']
+    assert first['slot']['from'] == second['slot']['from']
+    demo.record('S9', second, load_aware=True, previous_master=first['master_id'])

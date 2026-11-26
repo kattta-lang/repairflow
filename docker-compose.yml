@@ -21,6 +21,7 @@ x-service-defaults: &service-defaults
   networks: [repairflow]
   environment: &service-env
     LOG_LEVEL: ${LOG_LEVEL:-info}
+    MESSAGING_TRANSPORT: ${MESSAGING_TRANSPORT:-amqp}
     # Публічні ключі Auth для перевірки токенів (лише всередині мережі).
     AUTH_JWKS_URL: http://auth:8000/.well-known/jwks.json
 
@@ -229,6 +230,32 @@ services:
       rabbitmq-init: { condition: service_completed_successfully }
 
   # ══════════════════════════════════════════════════════════ спостережуваність ══
+
+  assignment-worker:
+    <<: *service-defaults
+    build: ./services/assignment
+    command: [celery, -A, "app.tasks:celery", worker, --loglevel=INFO, --concurrency=2]
+    environment:
+      SERVICE_NAME: assignment
+      DATABASE_URL: postgresql://${ASSIGNMENT_DB_USER}:${ASSIGNMENT_DB_PASSWORD}@assignment-db:5432/assignment
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    healthcheck: {disable: true}
+    depends_on:
+      assignment: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  assignment-beat:
+    <<: *service-defaults
+    build: ./services/assignment
+    command: [celery, -A, "app.tasks:celery", beat, --loglevel=INFO, --schedule=/tmp/celerybeat-schedule]
+    environment:
+      SERVICE_NAME: assignment
+      DATABASE_URL: postgresql://${ASSIGNMENT_DB_USER}:${ASSIGNMENT_DB_PASSWORD}@assignment-db:5432/assignment
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    healthcheck: {disable: true}
+    depends_on:
+      assignment: {condition: service_healthy}
+      redis: {condition: service_healthy}
 
   prometheus:
     image: prom/prometheus:v3.0.1

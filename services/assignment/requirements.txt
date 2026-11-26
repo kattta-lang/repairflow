@@ -6,3 +6,4 @@ aio-pika==9.6.2
 prometheus-fastapi-instrumentator==8.1.0
 httpx==0.28.1
 PyJWT[crypto]==2.15.1
+celery[redis]==5.7.0

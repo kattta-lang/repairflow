@@ -168,7 +168,7 @@ Redis втратив задачу, періодична перевірка зн�
 | майстер прийняв (HTTP) | `ISSUED` | `ACCEPTED` | Перевірити, що наряд виданий цьому майстру; скасувати таймаут; `assignment.accepted` |
 | майстер відмовився (HTTP) | `ISSUED` | `COMPENSATING` | `after_compensation = retry`, кандидата в `rejected_candidate`, `release.slot` + `release.materials`, `assignment.rejected` |
 | таймаут підтвердження | `ISSUED` | `COMPENSATING` | Те саме, що відмова, але `assignment.expired` |
-| диспетчер перепризначив (HTTP, ПЗ4) | `ISSUED`, `ACCEPTED` | `COMPENSATING` | `after_compensation = reassign`, `reassign_to`; звільнити обидва резерви; `assignment.rejected` (`reason = reassigned`) |
+| диспетчер перепризначив (HTTP, ПЗ4) | `ISSUED` | `COMPENSATING` | `after_compensation = reassign`, `reassign_to`; звільнити обидва резерви; `assignment.rejected` (`reason = reassigned`) |
 | `request.cancelled` | будь-який нетермінальний або `ACCEPTED` | `COMPENSATING` | `after_compensation = cancel`; звільнити все, що в стані `requested` чи `reserved` |
 | `slot.released` / `materials.released` | `COMPENSATING` | `COMPENSATING` або далі | Позначити ресурс `released`. Коли нічого не лишилося: `retry` → `PENDING` з наступним кандидатом; `fail` → `FAILED` + `assignment.failed`; `cancel` → `CANCELLED`; `reassign` → `PENDING` з `reassign_to` як єдиним кандидатом |
 | диспетчер призначив вручну (HTTP) | `FAILED` | `PENDING` | `attempt + 1`, `assigned_by`; `reserve.slot` з одним кандидатом — обраним майстром, далі звичайна сага |
@@ -209,9 +209,11 @@ Redis втратив задачу, періодична перевірка зн�
 | `POST /assignments/{id}/reject` | master, лише власний наряд | Відмовитися з поясненням |
 | `POST /assignments/{id}/reassign` | dispatcher | Перепризначити наряд іншому майстру (ПЗ4, необов'язково) |
 
-Стан на ПЗ3: реалізовано все, крім спрацьовування таймауту підтвердження
-(рядок у `scheduled_timeout` створюється й скасовується, будить його
-Celery на ПЗ4) і перепризначення (`reassign`, ПЗ4).
+Стан ПЗ4 у `integration/pz4`: Celery/Redis виконують прострочені таймаути,
+компенсації та повторний підбір; додано `reassign` для `ISSUED` і метрики
+саги. `ACCEPTED` не перепризначається: Requests уже має `in_progress`,
+для якого пізня відмова не повинна повертати заявку назад. Це уточнення
+інтеграції, описане в [плані](plan-pz4-pz5.md), без зміни payload подій.
 
 Перевірка на рівні операції: підтвердити наряд може лише той майстер,
 якому його видано (`master_id` наряду = ідентифікатор із токена), а не

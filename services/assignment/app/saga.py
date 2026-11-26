@@ -204,7 +204,7 @@ async def _compensate(conn, cfg: SagaConfig, a, after: str):
     await _cancel_timeouts(conn, a)
     if release_slot:
         await _emit(conn, a, "release.slot", _ref(a))
-        await _step(conn, a, "release_slot", "sent")
+        await _step(conn, a, "release_slot", "sent", {"reason": after})
     if release_materials:
         await _emit(conn, a, "release.materials", _ref(a))
         await _step(conn, a, "release_materials", "sent")
@@ -221,6 +221,10 @@ async def _after_compensation(conn, cfg: SagaConfig, a):
         return a
     if after == "fail":
         return await _fail(conn, a, a["failure_reason"])
+    if after == "reassign":
+        master = a["reassign_to"]
+        a = await _update(conn, a, reassign_to=None)
+        return await _start_attempt(conn, cfg, a, a["attempt"] + 1, [master])
     # retry: новий підбір без майстрів, що відмовилися; кількість спроб обмежена.
     if a["attempt"] >= a["max_attempts"]:
         return await _fail(conn, a, "attempts_exhausted")
@@ -295,7 +299,7 @@ async def materials_reserved(conn, cfg: SagaConfig, p: MaterialsReserved) -> Non
         confirm_deadline=deadline,
     )
     await _step(conn, a, "reserve_materials", "succeeded")
-    # Таймер підтвердження: рядок — джерело правди, спрацьовування додасть ПЗ4.
+    # Celery знаходить прострочені pending; Redis не є джерелом стану таймера.
     await conn.execute(
         "INSERT INTO scheduled_timeout (assignment_id, attempt, fire_at) VALUES ($1, $2, $3)",
         a["id"], a["attempt"], deadline,
@@ -385,6 +389,8 @@ async def _own_issued(conn, assignment_id: uuid.UUID, master_id: uuid.UUID):
         raise ApiError(403, "not_your_assignment", "Цей наряд видано не вам")
     if a["state"] != "ISSUED":
         raise ApiError(409, "wrong_state", "Наряд уже не очікує підтвердження")
+    if a["confirm_deadline"] <= datetime.now(timezone.utc):
+        raise ApiError(409, "confirmation_expired", "Час підтвердження наряду минув")
     return a
 
 
@@ -426,3 +432,44 @@ async def assign_manually(conn, cfg: SagaConfig, assignment_id: uuid.UUID, maste
     a = await _update(conn, a, assigned_by=dispatcher)
     await _step(conn, a, "manual_assign", "succeeded", {"master_id": str(master_id), "dispatcher": str(dispatcher)})
     return await _start_attempt(conn, cfg, a, a["attempt"] + 1, [master_id])
+
+
+async def expire_confirmation(conn, cfg: SagaConfig, timeout_id: uuid.UUID) -> bool:
+    timer = await conn.fetchrow("SELECT * FROM scheduled_timeout WHERE id=$1", timeout_id)
+    if timer is None:
+        return False
+    # Такий самий порядок блокувань, як accept/reject: спочатку наряд, потім таймер.
+    a = await _locked(conn, timer["assignment_id"])
+    timer = await conn.fetchrow("SELECT *, fire_at<=now() AS due FROM scheduled_timeout WHERE id=$1 FOR UPDATE", timeout_id)
+    if timer["status"] != "pending" or not timer["due"]:
+        return False
+    if a["state"] != "ISSUED" or a["attempt"] != timer["attempt"]:
+        await conn.execute("UPDATE scheduled_timeout SET status='cancelled' WHERE id=$1", timeout_id)
+        return False
+    await conn.execute("UPDATE scheduled_timeout SET status='fired' WHERE id=$1", timeout_id)
+    await conn.execute("INSERT INTO rejected_candidate (assignment_id,master_id,reason) VALUES ($1,$2,'expired') ON CONFLICT DO NOTHING",
+                       a["id"], a["master_id"])
+    await _emit(conn, a, "assignment.expired", {**_ids(a), "master_id": str(a["master_id"]),
+                                              "occurred_at": iso(datetime.now(timezone.utc))})
+    await _step(conn, a, "expire", "succeeded")
+    await _compensate(conn, cfg, a, "retry")
+    return True
+
+
+async def reassign(conn, cfg: SagaConfig, assignment_id: uuid.UUID, master_id: uuid.UUID, dispatcher: uuid.UUID):
+    a = await _locked(conn, assignment_id)
+    if a is None:
+        raise ApiError(404, "not_found", "Наряд не знайдено")
+    if a["state"] != "ISSUED":
+        raise ApiError(409, "wrong_state", "Перепризначити можна лише непідтверджений наряд")
+    if master_id == a["master_id"]:
+        raise ApiError(422, "same_master", "Оберіть іншого майстра")
+    if not await conn.fetchval("SELECT active FROM master_projection WHERE master_id=$1", master_id):
+        raise ApiError(422, "unknown_master", "Такого активного майстра немає")
+    await conn.execute("INSERT INTO rejected_candidate (assignment_id,master_id,reason) VALUES ($1,$2,'reassigned') ON CONFLICT DO NOTHING",
+                       a["id"], a["master_id"])
+    await _emit(conn, a, "assignment.rejected", {**_ids(a), "master_id": str(a["master_id"]),
+                                               "reason": "reassigned", "occurred_at": iso(datetime.now(timezone.utc))})
+    await _step(conn, a, "manual_assign", "succeeded", {"master_id": str(master_id), "dispatcher": str(dispatcher)})
+    a = await _update(conn, a, reassign_to=master_id, assigned_by=dispatcher)
+    return await _compensate(conn, cfg, a, "reassign")

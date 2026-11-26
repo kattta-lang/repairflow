@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from app.core.app import KeySourceFactory, build_app
 from app.core.config import Settings
 from app.handlers import make_handlers
+from app.metrics import router as metrics_router
 from app.routes import router
 from app.saga import SagaConfig, load_saga_config
 
@@ -33,7 +34,7 @@ def create_app(
 
     return build_app(
         title="RepairFlow · Призначення",
-        routers=[router],
+        routers=[router, metrics_router],
         handlers=make_handlers(cfg),
         key_source_factory=key_source_factory,
         on_startup=on_startup,

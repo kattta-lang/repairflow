@@ -7,6 +7,11 @@ global:
     project: repairflow
 
 scrape_configs:
+  - job_name: assignment-saga
+    metrics_path: /internal/saga-metrics
+    static_configs:
+      - targets: ["assignment:8000"]
+        labels: {service: assignment}
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]

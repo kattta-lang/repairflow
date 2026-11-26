@@ -136,6 +136,14 @@ async def manual(
 # ── картка ───────────────────────────────────────────────────────────────────
 
 
+@router.post("/assignments/{assignment_id}/reassign")
+async def reassign(
+    assignment_id: UUID, body: Manual, request: Request, user: Principal = Depends(require_role("dispatcher"))
+):
+    async with transaction(request.app.state.pool) as conn:
+        return card(await saga.reassign(conn, request.app.state.saga_config, assignment_id, body.master_id, user.id))
+
+
 @router.get("/assignments/{assignment_id}")
 async def get_assignment(
     assignment_id: UUID, request: Request, user: Principal = Depends(require_role("dispatcher", "master"))
