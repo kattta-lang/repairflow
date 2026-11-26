@@ -1,10 +1,13 @@
 {
-  "pages": 11,
+  "pages": 8,
   "editable_verified": true,
   "native_tables": 4,
   "figures": 2,
   "no_blank_pages": true,
   "no_orphan_headings": true,
   "no_split_rows": true,
-  "cover_matches_example": true
+  "cover_matches_example": true,
+  "visual_reviewed": true,
+  "language": "uk-UA",
+  "page_format": "A4"
 }
