@@ -48,7 +48,9 @@ async def reserve_slot(conn, body):
             raise MessageRejected("Спроба вже належить іншій заявці")
         await emit_slot(conn, body, existing)
         return
-    masters = {r["id"]: r for r in await conn.fetch("SELECT * FROM master WHERE id=ANY($1::uuid[]) FOR SHARE", body.candidates)}
+    # Однаковий порядок блокування кандидатів запобігає взаємному очікуванню
+    # конкурентних GiST-вставок; EXCLUDE залишається остаточною гарантією БД.
+    masters = {r["id"]: r for r in await conn.fetch("SELECT * FROM master WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE", body.candidates)}
     days = await conn.fetch("SELECT * FROM work_schedule WHERE master_id=ANY($1::uuid[])", body.candidates)
     bookings = await conn.fetch("SELECT * FROM slot_booking WHERE master_id=ANY($1::uuid[]) AND status='reserved' AND period && tstzrange($2,$3,'[)')", body.candidates, body.window.start, body.window.end)
     candidates = [domain.Candidate(key, masters[key]["active"],

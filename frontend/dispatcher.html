@@ -119,16 +119,18 @@
               <input type="date" class="form-control form-control-sm" aria-label="Календар до" x-model="to" required>
               <button class="btn btn-outline-secondary btn-sm">Календар</button>
             </form>
-            <template x-for="booking in bookings" :key="booking.id"><p class="small mb-1"><span x-text="formatWindow(booking.slot)"></span> · <span x-text="booking.status === 'reserved' ? 'Заброньовано' : 'Звільнено'"></span></p></template>
+            <label class="small mb-2">Статус броні<select class="form-select form-select-sm" x-model="bookingStatus"><option value="">Усі</option><option value="reserved">Заброньовано</option><option value="released">Звільнено</option></select></label>
+            <template x-for="booking in visibleBookings" :key="booking.id"><p class="small mb-1"><span x-text="formatWindow(booking.slot)"></span> · <span x-text="booking.status === 'reserved' ? 'Заброньовано' : 'Звільнено'"></span></p></template>
           </div>
         </section>
       </div>
       <div class="col-lg-6">
         <section class="rf-card p-4 h-100" x-data="warehouseSection" id="warehouse">
           <div class="d-flex justify-content-between mb-3"><h2 class="h5 mb-0">Склад</h2><button class="btn btn-link btn-sm p-0" @click="load">Оновити</button></div>
+          <div class="d-flex gap-2 mb-3"><input class="form-control form-control-sm" aria-label="Пошук матеріалу" placeholder="Назва або артикул" x-model="search"><select class="form-select form-select-sm" aria-label="Доступність матеріалу" x-model="stockFilter"><option value="">Усі залишки</option><option value="available">Є доступні</option><option value="empty">Немає доступних</option></select></div>
           <div class="table-responsive"><table class="table table-sm align-middle">
             <thead><tr><th>Матеріал</th><th>На складі</th><th>Резерв</th><th>Доступно</th><th>Прихід</th></tr></thead><tbody>
-              <template x-for="item in materials" :key="item.id"><tr>
+              <template x-for="item in visibleMaterials" :key="item.id"><tr>
                 <td><span x-text="item.name"></span><div class="small text-secondary" x-text="item.unit"></div></td>
                 <td x-text="item.on_hand"></td><td x-text="item.reserved"></td><td x-text="item.available"></td>
                 <td><form class="d-flex gap-1" @submit.prevent="receive(item)"><input type="number" min="1" step="1" required class="form-control form-control-sm" :aria-label="'Прихід ' + item.name" x-model="receipts[item.id]"><button class="btn btn-outline-primary btn-sm" :disabled="saving">+</button></form></td>

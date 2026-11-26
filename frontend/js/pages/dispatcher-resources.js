@@ -10,7 +10,8 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("resourcesSection", () => ({
     masters: [], accounts: [], form: emptyMaster(), editing: false, saving: false, showInactive: false,
     workTypes, districts, workTypeName: RF.workTypeName, districtName: RF.districtName, formatWindow: RF.formatWindow,
-    days: week(), selected: "", bookings: [], from: "", to: "",
+    days: week(), selected: "", bookings: [], from: "", to: "", bookingStatus: "",
+    get visibleBookings() { return this.bookings.filter((b) => !this.bookingStatus || b.status === this.bookingStatus); },
     async init() {
       if ((await RF.session.restore())?.role !== "dispatcher") return;
       const today = new Date();
@@ -75,6 +76,12 @@ document.addEventListener("alpine:init", () => {
 
   Alpine.data("warehouseSection", () => ({
     materials: [], saving: false, form: { sku: "", name: "", unit: "шт", on_hand: 0 }, receipts: {},
+    search: "", stockFilter: "",
+    get visibleMaterials() {
+      const query = this.search.trim().toLocaleLowerCase("uk-UA");
+      return this.materials.filter((m) => (!query || `${m.sku || ""} ${m.name}`.toLocaleLowerCase("uk-UA").includes(query))
+        && (!this.stockFilter || (this.stockFilter === "available" ? m.available > 0 : m.available === 0)));
+    },
     kitType: "electrical", kit: {}, workTypes, workTypeName: RF.workTypeName,
     async init() {
       if ((await RF.session.restore())?.role !== "dispatcher") return;

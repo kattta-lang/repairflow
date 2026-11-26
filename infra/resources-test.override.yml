@@ -1,0 +1,11 @@
+# Використання: docker compose -f infra/requests-test/compose.yml -f infra/resources-test.override.yml run --rm --build tests
+name: repairflow-resources-test
+services:
+  tests:
+    build: {context: ../../services/resources, target: test}
+    environment:
+      SERVICE_NAME: resources
+      AMQP_RESOURCES_URL: amqp://resources:${PZ4_TEST_PASSWORD}@rabbitmq:5672/
+      AMQP_ASSIGNMENT_URL: amqp://assignment:${PZ4_TEST_PASSWORD}@rabbitmq:5672/
+    volumes:
+      - ../../docs/pz4/resources/results:/results
