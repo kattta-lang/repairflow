@@ -1,0 +1,41 @@
+{
+  "checked_at": "2026-11-26T10:29:24.969086+00:00",
+  "base_commit": "040d8ed",
+  "checked_code_commit": "990a811005bf74bd8888fb37483e08016a5ec416",
+  "pytest": {
+    "requests": {
+      "passed": 402,
+      "skipped": 1
+    },
+    "broker_restart": {
+      "passed": 1
+    },
+    "auth": {
+      "passed": 106
+    },
+    "assignment": {
+      "passed": 100
+    },
+    "resources": {
+      "passed": 175
+    },
+    "e2e_amqp": {
+      "passed": 5
+    }
+  },
+  "total_passed": 789,
+  "browser_passed": 9,
+  "amqp": {
+    "publisher_confirms": true,
+    "deduplication": true,
+    "dead_letter_queue": true,
+    "broker_restart_recovery": true,
+    "s1_s5": true
+  },
+  "limits": [
+    "Окремий тест перезапуску пропущений у загальному наборі й успішно виконаний окремо.",
+    "Регресійні тести інших сервісів не є індивідуальною реалізацією Андрія.",
+    "Класична DLQ не гарантує збереження dead letters під час збою брокера."
+  ],
+  "pz3_unchanged": true
+}

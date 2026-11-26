@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="12.317" timestamp="2026-11-26T10:22:08.273114+00:00" hostname="0dc05a139ad3"><testcase classname="tests.svc.test_amqp" name="test_broker_restart_restores_consumer_and_outbox" time="12.286" /></testsuite></testsuites>

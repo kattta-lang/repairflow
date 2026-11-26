@@ -1,0 +1,10 @@
+{
+  "pages": 9,
+  "editable_verified": true,
+  "native_tables": 5,
+  "figures": 2,
+  "no_blank_pages": true,
+  "no_orphan_headings": true,
+  "no_split_rows": true,
+  "cover_matches_example": true
+}
