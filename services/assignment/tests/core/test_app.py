@@ -87,3 +87,22 @@ def test_correlation_middleware_is_outermost():
 
     app = build_app(title="order")
     assert app.user_middleware[0].cls is CorrelationMiddleware
+
+
+async def test_internal_endpoint_is_closed_when_broker_delivers():
+    from types import SimpleNamespace
+
+    from fastapi import FastAPI
+
+    from app.core.errors import install_error_handlers
+    from app.core.messaging import internal_router
+
+    app = FastAPI()
+    install_error_handlers(app)
+    app.state.settings = SimpleNamespace(messaging_transport="amqp", service_name="requests")
+    app.include_router(internal_router({}))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        r = await client.post("/internal/messages", json={
+            "routing_key": "order.issued", "message_id": "3f1c2a9e-7b4d-4e8a-9c1f-0a2b3c4d5e6f",
+            "correlation_id": "3f1c2a9e-7b4d-4e8a-9c1f-0a2b3c4d5e6f", "payload": {}})
+    assert r.status_code == 404

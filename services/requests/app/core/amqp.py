@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 import aio_pika
+import asyncpg
 from opentelemetry import trace
 from pydantic import ValidationError
 
@@ -19,6 +20,12 @@ log = logging.getLogger(__name__)
 QUEUES = {"requests": ("requests.events",), "assignment": ("assignment.events",),
           "resources": ("resources.commands", "resources.events"), "auth": (),
           "notifications": ("notifications.events",)}
+
+ATTEMPTS = 3
+MAX_PAUSE_SECONDS = 30
+# База недоступна: повідомлення справне, тому чекаємо, а не віддаємо його в DLQ.
+DATABASE_UNAVAILABLE = (OSError, asyncpg.PostgresConnectionError, asyncpg.CannotConnectNowError,
+                        asyncpg.AdminShutdownError, asyncpg.CrashShutdownError, asyncpg.TooManyConnectionsError)
 
 
 def message_type(routing_key):
@@ -108,7 +115,8 @@ class AmqpConsumer:
             span = trace.get_current_span()
             span.set_attribute("repairflow.correlation_id", envelope.correlation_id)
             span.set_attribute("messaging.message.id", str(envelope.message_id))
-            for attempt in range(3):
+            attempt = outages = 0
+            while attempt < ATTEMPTS:
                 try:
                     await receive_message(self.pool, self.handlers, envelope)
                     await incoming.ack()
@@ -118,10 +126,18 @@ class AmqpConsumer:
                     return
                 except asyncio.CancelledError:
                     raise
+                except DATABASE_UNAVAILABLE as exc:
+                    # Не рахується як спроба. ACK ще не було: якщо процес
+                    # зупиниться, брокер віддасть повідомлення знову.
+                    pause = min(2 ** min(outages, 5), MAX_PAUSE_SECONDS)
+                    outages += 1
+                    log.warning("база недоступна (%s), %s чекає %s с", type(exc).__name__, envelope.message_id, pause)
+                    await asyncio.sleep(pause)
                 except Exception:
-                    log.warning("помилка обробки %s; спроба %s", envelope.message_id, attempt + 1)
-                    if attempt < 2:
-                        await asyncio.sleep(2 ** attempt)
+                    attempt += 1
+                    log.warning("помилка обробки %s; спроба %s", envelope.message_id, attempt)
+                    if attempt < ATTEMPTS:
+                        await asyncio.sleep(2 ** (attempt - 1))
             await incoming.reject(requeue=False)
         finally:
             if token is not None:

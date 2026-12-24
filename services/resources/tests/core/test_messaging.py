@@ -31,7 +31,7 @@ def test_recipients_follow_the_contract():
     assert RECIPIENTS["request.created"] == ("assignment",)
     assert RECIPIENTS["reserve.slot"] == ("resources",)
     assert RECIPIENTS["order.issued"] == ("requests",)
-    assert RECIPIENTS["request.closed"] == ("resources",)
+    assert RECIPIENTS["request.closed"] == ("resources", "assignment")
     assert len(RECIPIENTS) == 19
 
 

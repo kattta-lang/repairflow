@@ -47,7 +47,7 @@ COMMANDS_EXCHANGE = "repairflow.commands"
 RECIPIENTS: dict[str, tuple[str, ...]] = {
     "request.created": ("assignment",),
     "request.cancelled": ("assignment",),
-    "request.closed": ("resources",),
+    "request.closed": ("resources", "assignment"),
     "reserve.slot": ("resources",),
     "reserve.materials": ("resources",),
     "release.slot": ("resources",),
@@ -309,6 +309,9 @@ def internal_router(handlers: Mapping[str, Handler]) -> APIRouter:
 
     @router.post("/internal/messages", include_in_schema=False)
     async def receive(envelope: Envelope, request: Request):
+        if request.app.state.settings.messaging_transport == "amqp":
+            # Повідомлення приймає лише брокер з його правами користувачів.
+            raise ApiError(404, "not_found", "Не знайдено")
         handler = handlers.get(envelope.routing_key)
         if handler is None:
             service = request.app.state.settings.service_name
