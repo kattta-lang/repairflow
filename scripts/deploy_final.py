@@ -2,14 +2,15 @@
 
 python scripts/deploy_final.py          — зібрати й розгорнути
 python scripts/deploy_final.py --apply  — застосувати маніфести без збірки
+Додатково --demo вмикає тестовий вхід для ізольованого навчального стенда.
 Наявні Secrets не змінюються; дані не видаляються; перестворюється
 лише Job rabbitmq-init, а після збірки перезапускаються Pod застосунку.
 """
 
+import argparse
 import json
 import secrets
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
@@ -27,6 +28,10 @@ def kube(*args, **kwargs):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apply", action="store_true", help="Застосувати маніфести без збірки")
+    parser.add_argument("--demo", action="store_true", help="Увімкнути тестовий вхід без Google")
+    args = parser.parse_args()
     context = run("kubectl", "config", "current-context", capture_output=True, text=True).stdout.strip()
     if context != "docker-desktop":
         raise SystemExit("Очікується context docker-desktop; інші кластери не змінюються.")
@@ -63,7 +68,7 @@ def main():
         kube("apply", "-f", "-", input=json.dumps({"apiVersion": "v1", "kind": "List", "items": items}), text=True)
     print("Secrets готові; значення не виводяться.", flush=True)
 
-    if "--apply" not in sys.argv:
+    if not args.apply:
         nodes = json.loads(run("kubectl", "get", "nodes", "-o", "json", capture_output=True, text=True).stdout)
         names = {n["metadata"]["name"] for n in nodes["items"]}
         # kind тримає образи окремо, тож їх треба імпортувати; вузол kubeadm
@@ -85,9 +90,11 @@ def main():
     # Завершений Job не запускається повторно: без видалення нова топологія
     # брокера не застосується. Черг і повідомлень це не торкається.
     kube("delete", "job", "rabbitmq-init", "--ignore-not-found")
-    kube("apply", "-k", "infra")
+    if args.demo:
+        print("Демо: внутрішній тестовий вхід без Google увімкнено.", flush=True)
+    kube("apply", "-k", "infra-demo" if args.demo else "infra")
     kube("wait", "--for=condition=complete", "job/rabbitmq-init", "--timeout=180s")
-    if "--apply" not in sys.argv:
+    if not args.apply:
         # Тег образу незмінний, тож Kubernetes сам не помітить нової збірки.
         for name in SERVICES + ["frontend", "assignment-worker", "assignment-beat"]:
             kube("rollout", "restart", "deployment/" + name)

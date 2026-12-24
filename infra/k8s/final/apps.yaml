@@ -4,7 +4,6 @@ metadata:
   name: auth-config
 data:
   SERVICE_NAME: auth
-  AUTH_DEV_LOGIN_ENABLED: 'true'
   AUTH_BOOTSTRAP_DISPATCHER_EMAIL: dispatcher@example.com
 ---
 apiVersion: apps/v1
@@ -33,6 +32,8 @@ spec:
         - configMapRef:
             name: runtime-config
         env:
+        - name: AUTH_DEV_LOGIN_ENABLED
+          value: 'false'
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:

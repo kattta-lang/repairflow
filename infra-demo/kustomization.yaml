@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../infra
+# Тільки для локального стенда з тестовими обліковими записами.
+patches:
+- target:
+    kind: Deployment
+    name: auth
+  patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: auth
+    spec:
+      template:
+        spec:
+          containers:
+          - name: auth
+            env:
+            - name: AUTH_DEV_LOGIN_ENABLED
+              value: 'true'
