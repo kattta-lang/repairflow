@@ -1,5 +1,7 @@
 """Резерви й компенсації: команди обробляються в транзакції каркаса."""
 
+from datetime import datetime, timezone
+
 import asyncpg
 from pydantic import ValidationError
 
@@ -9,6 +11,10 @@ from app.core.messaging import Message, MessageRejected, publish
 MODELS = {"reserve.slot": models.ReserveSlot, "release.slot": models.Attempt,
           "reserve.materials": models.ReserveMaterials, "release.materials": models.Attempt,
           "request.closed": models.RequestClosed}
+
+
+def now():
+    return datetime.now(timezone.utc)
 
 
 def ids(body):
@@ -57,7 +63,7 @@ async def reserve_slot(conn, body):
                   {d["weekday"]: (d["start_time"], d["end_time"]) for d in days if d["master_id"] == key},
                   tuple((r["period"].lower, r["period"].upper) for r in bookings if r["master_id"] == key))
                   for key in dict.fromkeys(body.candidates) if key in masters]
-    for start, _, master_id, end in domain.slot_options(candidates, body.window.start, body.window.end, body.duration_minutes):
+    for start, _, master_id, end in domain.slot_options(candidates, body.window.start, body.window.end, body.duration_minutes, now()):
         try:
             async with conn.transaction():
                 row = await conn.fetchrow("""INSERT INTO slot_booking (master_id,assignment_id,attempt,request_id,period)

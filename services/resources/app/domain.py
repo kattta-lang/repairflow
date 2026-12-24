@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 KYIV = ZoneInfo("Europe/Kyiv")
 MAX_SEARCH = timedelta(days=14)
+STEP = timedelta(minutes=30)
 
 
 @dataclass(frozen=True)
@@ -17,13 +18,18 @@ class Candidate:
     bookings: tuple[tuple[datetime, datetime], ...] = ()
 
 
-def slot_options(candidates: list[Candidate], start: datetime, end: datetime, duration: int):
+def slot_options(candidates: list[Candidate], start: datetime, end: datetime, duration: int,
+                 earliest: datetime | None = None):
     """Найраніше серед усіх; порядок кандидатів розв'язує лише нічию."""
     if start.tzinfo is None or end.tzinfo is None or end <= start or duration <= 0:
         raise ValueError("Потрібні додатна тривалість та впорядкований інтервал із часовим поясом")
     start, end = start.astimezone(timezone.utc), end.astimezone(timezone.utc)
     # Власна межа: Ресурси не покладаються на перевірку довжини вікна у видавця.
     end = min(end, start + MAX_SEARCH)
+    # Вікно могло частково минути (повторна спроба, ручне призначення):
+    # пропускаємо кроки, що починаються раніше за earliest.
+    if earliest is not None and earliest > start:
+        start += -((start - earliest) // STEP) * STEP
     options = []
     current = start
     length = timedelta(minutes=duration)
@@ -39,7 +45,7 @@ def slot_options(candidates: list[Candidate], start: datetime, end: datetime, du
             if any(current < b_end and b_start < finish for b_start, b_end in candidate.bookings):
                 continue
             options.append((current, rank, candidate.id, finish))
-        current += timedelta(minutes=30)
+        current += STEP
     return sorted(options, key=lambda option: (option[0], option[1]))
 
 

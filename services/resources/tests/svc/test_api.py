@@ -1,6 +1,7 @@
 """M2–M4: публічні права, резерви, компенсації та справжня конкуренція БД."""
 
 import asyncio
+from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 import pytest
@@ -159,3 +160,11 @@ async def test_receipts_and_invalid_kit_leave_old_kit(svc):
 async def test_invalid_messages_rollback_processed_marker(svc, key, body):
     assert (await svc.deliver(key, body)).status_code == 422
     assert await svc.pool.fetchval("SELECT count(*) FROM processed_message") == 0
+
+
+async def test_expired_window_is_answered_with_no_free_slot(svc, monkeypatch):
+    # Повторний підбір чи ручне призначення після кінця бажаного вікна.
+    monkeypatch.setattr("app.handlers.now", lambda: datetime(2026, 12, 2, tzinfo=timezone.utc))
+    assert (await svc.deliver("reserve.slot", svc.slot([await svc.master()]))).status_code == 200
+    assert (await svc.events("slot.reservation_failed"))[0]["reason"] == "no_free_slot"
+    assert not await svc.events("slot.reserved")

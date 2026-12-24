@@ -87,3 +87,16 @@ def test_unknown_material_and_exact_available():
     key = uuid4()
     assert stock_shortage({key: 2}, {key: (3, 1)}) == (None, [])
     assert stock_shortage({key: 2}, {}) == ("unknown_material", [{"material_id": str(key), "requested": 2, "available": 0}])
+
+
+@pytest.mark.parametrize("passed, expected", [
+    (timedelta(minutes=-5), START), (timedelta(minutes=10), START + timedelta(minutes=30)),
+    (timedelta(minutes=30), START + timedelta(minutes=30))])
+def test_slot_never_starts_in_the_past(passed, expected):
+    options = slot_options([candidate()], START, START + timedelta(hours=6), 120, earliest=START + passed)
+    assert options[0][0] == expected
+
+
+def test_expired_window_has_no_slots():
+    end = START + timedelta(hours=6)
+    assert slot_options([candidate()], START, end, 120, earliest=end + timedelta(days=1)) == []

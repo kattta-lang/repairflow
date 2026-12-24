@@ -1,5 +1,6 @@
 """Власні фікстури Resources: ізольована БД, справжні транзакції та JWT."""
 
+from datetime import datetime, timezone
 import json
 from uuid import uuid4
 
@@ -51,7 +52,9 @@ class Service:
 
 
 @pytest.fixture
-async def svc(db_url, test_key_source, make_token):
+async def svc(db_url, test_key_source, make_token, monkeypatch):
+    # Вікна в тестах — 1 грудня 2026: годинник сервісу зафіксовано напередодні.
+    monkeypatch.setattr("app.handlers.now", lambda: datetime(2026, 11, 30, tzinfo=timezone.utc), raising=False)
     settings = load_settings({"SERVICE_NAME": "resources", "DATABASE_URL": db_url, "RABBITMQ_URL": "", "OUTBOX_POLL_SECONDS": "3600"})
     app = create_app(settings, key_source_factory=lambda s, p: test_key_source)
     async with app.router.lifespan_context(app):
