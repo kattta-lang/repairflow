@@ -76,7 +76,7 @@ def build():
     for i, ln in enumerate(["FK (→ assignment.id) — лише всередині БД assignment.",
                             "request_id і master_id — id чужих сервісів, без FK.",
                             "Стан ресурсу: none · requested · reserved · releasing · released.",
-                            "Стан саги: PENDING · SLOT_RESERVED · ISSUED · ACCEPTED ·",
+                            "Стан саги: PENDING · SLOT_RESERVED · ISSUED · ACCEPTED · CLOSED ·",
                             "COMPENSATING · FAILED · CANCELLED."]):
         s.text(ax, ty + i * 26, ln, size=16, color="#475569")
     return s

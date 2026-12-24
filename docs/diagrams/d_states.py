@@ -10,6 +10,7 @@ def build():
     SR = (480, 120)     # SLOT_RESERVED
     IS = (830, 120)     # ISSUED
     AC = (1150, 120)    # ACCEPTED
+    CL = (1150, 6)      # CLOSED
     CO = (560, 400)     # COMPENSATING
     FA = (130, 600)     # FAILED
     CA = (1150, 600)    # CANCELLED
@@ -22,7 +23,8 @@ def build():
     s.box(*P, W, H, "PENDING", ["кандидатів відібрано"], theme="svc", title_size=19, line_size=14)
     s.box(*SR, W, H, "SLOT_RESERVED", ["час заброньовано"], theme="svc", title_size=19, line_size=14)
     s.box(*IS, W, H, "ISSUED", ["наряд видано, таймер"], theme="svc", title_size=19, line_size=14)
-    s.box(*AC, 220, H, "ACCEPTED", ["майстер прийняв"], theme="term", double=True, title_size=19, line_size=14)
+    s.box(*AC, 220, H, "ACCEPTED", ["робота триває"], theme="svc", title_size=19, line_size=14)
+    s.box(*CL, 220, 60, "CLOSED", ["роботу завершено"], theme="term", double=True, title_size=19, line_size=14)
     s.box(*CO, 290, 80, "COMPENSATING", ["звільнення резервів"], theme="mq", title_size=19, line_size=14)
     s.box(*FA, W, H, "FAILED", ["черга диспетчера"], theme="bad", double=True, title_size=19, line_size=14)
     s.box(*CA, 220, H, "CANCELLED", ["ресурси звільнено"], theme="plain", double=True, title_size=19, line_size=14)
@@ -34,6 +36,8 @@ def build():
     s.label((SR[0] + W + IS[0]) / 2, 128, "materials.reserved", size=13, mono=True, color=OK)
     s.line([(IS[0] + W, 140), (AC[0], 140)], color=OK)
     s.label((IS[0] + W + AC[0]) / 2, 128, "майстер прийняв", size=13, color=OK)
+    s.line([(AC[0] + 110, AC[1]), (AC[0] + 110, CL[1] + 60)], color=OK)
+    s.label(AC[0] + 100, 98, "request.closed", size=13, anchor="end", mono=True, color=OK)
 
 
     # PENDING → FAILED
@@ -55,7 +59,6 @@ def build():
     # ACCEPTED → COMPENSATING (cancel)
     s.line([(AC[0] + 110, AC[1] + H), (AC[0] + 110, 440), (CO[0] + 290, 440)], color=HTTP, dashed=True)
     s.label(AC[0] + 118, 320, "request.cancelled", size=13, anchor="start", mono=True, color=HTTP)
-    s.label(AC[0] + 118, 340, "або перепризначення", size=13, anchor="start", color=HTTP)
 
     # COMPENSATING → PENDING / FAILED / CANCELLED
     s.line([(CO[0], CO[1] + 25), (420, CO[1] + 25), (420, P[1] + 55), (P[0] + W, P[1] + 55)], color=CMP)
