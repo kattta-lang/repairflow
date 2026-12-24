@@ -71,3 +71,32 @@ async def test_dispatcher_reads_events_and_limit_is_bounded(svc, make_token):
     headers = {'Authorization': 'Bearer ' + make_token(role='dispatcher')}
     assert len((await client.get('/my', headers=headers)).json()) == 1
     assert (await client.get('/my?limit=101', headers=headers)).status_code == 422
+
+
+async def test_each_escalation_of_a_request_is_stored(svc):
+    # assignment.failed за контрактом несе `attempts`, а не `attempt`.
+    pool, client = svc
+    rid = uuid4()
+    for attempts in (1, 2):
+        response = await client.post('/internal/messages', json={
+            'routing_key': 'assignment.failed', 'message_id': str(uuid4()), 'correlation_id': str(uuid4()),
+            'payload': {'assignment_id': str(uuid4()), 'request_id': str(rid), 'attempts': attempts,
+                        'reason': 'insufficient_stock'}})
+        assert response.status_code == 200
+    assert [r['attempt'] for r in await pool.fetch('SELECT attempt FROM notification ORDER BY attempt')] == [1, 2]
+
+
+@pytest.mark.parametrize('declined', [False, True])
+async def test_current_master_learns_about_cancellation(svc, make_token, declined):
+    # request.cancelled не несе майстра: його визначає останній виданий наряд.
+    pool, client = svc
+    rid, master = uuid4(), uuid4()
+    await deliver(client, rid, master)
+    events = [('request.cancelled', {'request_id': str(rid)})]
+    if declined:
+        events.insert(0, ('assignment.rejected', {'request_id': str(rid), 'attempt': 1, 'master_id': str(master)}))
+    for key, payload in events:
+        await client.post('/internal/messages', json={'routing_key': key, 'message_id': str(uuid4()),
+                                                      'correlation_id': str(uuid4()), 'payload': payload})
+    response = await client.get('/my', headers={'Authorization': 'Bearer ' + make_token(sub=master, role='master')})
+    assert ('request.cancelled' in {n['event_type'] for n in response.json()}) is not declined
