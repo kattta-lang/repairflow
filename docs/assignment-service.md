@@ -146,7 +146,8 @@ Redis втратив задачу, періодична перевірка зн�
 | `PENDING` | Кандидатів відібрано, надіслано `reserve.slot` зі списком | |
 | `SLOT_RESERVED` | Час майстра заброньовано, надіслано `reserve.materials` | |
 | `ISSUED` | Матеріали зарезервовано, наряд видано, йде таймер підтвердження | |
-| `ACCEPTED` | Майстер прийняв наряд | так |
+| `ACCEPTED` | Майстер прийняв наряд, робота триває | |
+| `CLOSED` | Роботу завершено (`request.closed`) | так |
 | `COMPENSATING` | Надіслано звільнення, чекаємо на `*.released` | |
 | `FAILED` | Автоматичний підбір неможливий, заявка в черзі диспетчера | так, доки диспетчер не призначить вручну |
 | `CANCELLED` | Заявку скасовано, ресурси звільнено | так |
@@ -169,6 +170,7 @@ Redis втратив задачу, періодична перевірка зн�
 | майстер відмовився (HTTP) | `ISSUED` | `COMPENSATING` | `after_compensation = retry`, кандидата в `rejected_candidate`, `release.slot` + `release.materials`, `assignment.rejected` |
 | таймаут підтвердження | `ISSUED` | `COMPENSATING` | Те саме, що відмова, але `assignment.expired` |
 | диспетчер перепризначив (HTTP, ПЗ4) | `ISSUED` | `COMPENSATING` | `after_compensation = reassign`, `reassign_to`; звільнити обидва резерви; `assignment.rejected` (`reason = reassigned`) |
+| `request.closed` | `ACCEPTED` | `CLOSED` | Наряд зникає зі списку майстра й не рахується в завантаженні |
 | `request.cancelled` | будь-який нетермінальний або `ACCEPTED` | `COMPENSATING` | `after_compensation = cancel`; звільнити все, що в стані `requested` чи `reserved` |
 | `slot.released` / `materials.released` | `COMPENSATING` | `COMPENSATING` або далі | Позначити ресурс `released`. Коли нічого не лишилося: `retry` → `PENDING` з наступним кандидатом; `fail` → `FAILED` + `assignment.failed`; `cancel` → `CANCELLED`; `reassign` → `PENDING` з `reassign_to` як єдиним кандидатом |
 | диспетчер призначив вручну (HTTP) | `FAILED` | `PENDING` | `attempt + 1`, `assigned_by`; `reserve.slot` з одним кандидатом — обраним майстром, далі звичайна сага |

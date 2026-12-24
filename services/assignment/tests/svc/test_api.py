@@ -156,3 +156,28 @@ async def test_manual_assignment_guards(svc):
     assert (r.status_code, r.json()["error"]) == (422, "unknown_master")
     r = await svc.call("POST", f"/assignments/{q['id']}/manual", "master", json={"master_id": str(master)})
     assert r.status_code == 403
+
+
+async def closed(svc, request_id, master_id):
+    return await svc.deliver("request.closed", {
+        "request_id": str(request_id), "master_id": str(master_id), "closed_at": "2026-12-01T12:00:00Z"})
+
+
+async def test_closed_work_leaves_the_masters_list_and_load(svc):
+    request_id, master = await svc.issued()
+    a = await svc.row(request_id)
+    await svc.call("POST", f"/assignments/{a['id']}/accept", "master", master)
+    for _ in range(2):  # повтор з іншим message_id нічого не міняє
+        assert (await closed(svc, request_id, master)).status_code == 200
+    assert (await svc.row(request_id))["state"] == "CLOSED"
+    assert (await svc.call("GET", "/my/assignments", "master", master)).json() == []
+    listed = (await svc.call("GET", f"/assignments/{a['id']}/candidates", "dispatcher")).json()
+    assert listed[0]["active_orders"] == 0
+
+
+async def test_closing_does_not_touch_unaccepted_or_unknown_work(svc):
+    request_id, master = await svc.issued()
+    assert (await closed(svc, request_id, master)).status_code == 200
+    assert (await svc.row(request_id))["state"] == "ISSUED"
+    assert (await closed(svc, uuid.uuid4(), master)).status_code == 200
+    assert (await svc.deliver("request.closed", {"request_id": "x"})).status_code == 422

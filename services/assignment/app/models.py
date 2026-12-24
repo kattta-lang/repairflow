@@ -51,6 +51,12 @@ class RequestCancelled(BaseModel):
     cancelled_at: AwareDatetime
 
 
+class RequestClosed(BaseModel):
+    request_id: UUID
+    master_id: UUID
+    closed_at: AwareDatetime
+
+
 class AttemptRef(BaseModel):
     """Пара, за якою Ресурси й Призначення розрізняють спроби підбору."""
 

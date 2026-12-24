@@ -28,6 +28,7 @@ from app.models import (
     MaterialsReservationFailed,
     MaterialsReserved,
     RequestCancelled,
+    RequestClosed,
     RequestCreated,
     SlotReservationFailed,
     SlotReserved,
@@ -349,7 +350,7 @@ async def request_cancelled(conn, cfg: SagaConfig, p: RequestCancelled) -> None:
             "INSERT INTO cancelled_request (request_id) VALUES ($1) ON CONFLICT DO NOTHING", p.request_id
         )
         return
-    if a["state"] == "CANCELLED":
+    if a["state"] in ("CANCELLED", "CLOSED"):
         return
     if a["state"] == "FAILED":
         a = await _update(conn, a, state="CANCELLED")
@@ -363,6 +364,18 @@ async def request_cancelled(conn, cfg: SagaConfig, p: RequestCancelled) -> None:
         await _update(conn, a, after_compensation="cancel")
         return
     await _compensate(conn, cfg, a, "cancel")
+
+
+async def request_closed(conn, p: RequestClosed) -> None:
+    a = await conn.fetchrow("SELECT * FROM assignment WHERE request_id = $1 FOR UPDATE", p.request_id)
+    if a is None or a["state"] == "CLOSED":
+        return
+    # Заявки закривають лише роботу, яку майстер прийняв через цей сервіс.
+    if a["state"] != "ACCEPTED" or a["master_id"] != p.master_id:
+        await _step(conn, a, "close", "ignored", {"state": a["state"]})
+        return
+    a = await _update(conn, a, state="CLOSED")
+    await _step(conn, a, "close", "succeeded")
 
 
 async def master_updated(conn, p: MasterUpdated) -> None:

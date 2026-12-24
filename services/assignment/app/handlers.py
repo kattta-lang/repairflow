@@ -14,6 +14,7 @@ from app.models import (
     MaterialsReservationFailed,
     MaterialsReserved,
     RequestCancelled,
+    RequestClosed,
     RequestCreated,
     SlotReservationFailed,
     SlotReserved,
@@ -33,6 +34,9 @@ def make_handlers(cfg: saga.SagaConfig) -> dict[str, Handler]:
 
     async def request_cancelled(conn, msg: Message) -> None:
         await saga.request_cancelled(conn, cfg, _parse(RequestCancelled, msg))
+
+    async def request_closed(conn, msg: Message) -> None:
+        await saga.request_closed(conn, _parse(RequestClosed, msg))
 
     async def slot_reserved(conn, msg: Message) -> None:
         await saga.slot_reserved(conn, cfg, _parse(SlotReserved, msg))
@@ -58,6 +62,7 @@ def make_handlers(cfg: saga.SagaConfig) -> dict[str, Handler]:
     return {
         "request.created": request_created,
         "request.cancelled": request_cancelled,
+        "request.closed": request_closed,
         "slot.reserved": slot_reserved,
         "slot.reservation_failed": slot_reservation_failed,
         "slot.released": slot_released,

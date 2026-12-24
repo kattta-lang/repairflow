@@ -88,6 +88,7 @@ EVENT_SUBSCRIPTIONS = {
     "assignment.events": [
         "request.created",
         "request.cancelled",
+        "request.closed",
         "slot.reserved",
         "slot.reservation_failed",
         "slot.released",

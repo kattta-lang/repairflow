@@ -99,7 +99,7 @@ Routing key = назва повідомлення в нотації `об'єкт
 |---|---|---|---|
 | `request.created` | подія | Заявки | `assignment.events` |
 | `request.cancelled` | подія | Заявки | `assignment.events` |
-| `request.closed` | подія | Заявки | `resources.events` (Сповіщення — ПЗ5) |
+| `request.closed` | подія | Заявки | `resources.events`, `assignment.events`, `notifications.events` |
 | `reserve.slot` | команда | Призначення | `resources.commands` |
 | `reserve.materials` | команда | Призначення | `resources.commands` |
 | `release.slot` | команда | Призначення | `resources.commands` |
@@ -145,8 +145,8 @@ Routing key = назва повідомлення в нотації `об'єкт
 | `cancelled_at` | час | обов. | |
 
 **`request.closed` · RequestClosed** — майстер закрив роботу. Ресурси
-списують зарезервовані під заявку матеріали; на ПЗ5 підписником стане
-також сервіс Сповіщень.
+списують зарезервовані під заявку матеріали, Призначення закриває наряд,
+Сповіщення додають запис у стрічку.
 
 | Поле | Тип | | Опис |
 |---|---|---|---|
