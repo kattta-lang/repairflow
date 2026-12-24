@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-24",
+  "source": "a521852",
+  "platform": "Windows, CPython 3.14, PostgreSQL 17",
+  "docker": false,
+  "kubernetes": false,
+  "rabbitmq": false,
+  "service_suites_locale_C": {
+    "assignment": {
+      "passed": 122,
+      "skipped": 0,
+      "failed": [
+        "test_metrics_exposed"
+      ]
+    },
+    "requests": {
+      "passed": 410,
+      "skipped": 10,
+      "failed": [
+        "test_metrics_exposed",
+        "test_combined_filters_and_search"
+      ]
+    },
+    "notifications": {
+      "passed": 76,
+      "skipped": 0,
+      "failed": [
+        "test_metrics_exposed"
+      ]
+    },
+    "resources": {
+      "passed": 185,
+      "skipped": 8,
+      "failed": [
+        "test_metrics_exposed"
+      ]
+    },
+    "auth": {
+      "passed": 111,
+      "skipped": 0,
+      "failed": [
+        "test_metrics_exposed"
+      ]
+    }
+  },
+  "focused_rerun_ICU_uk_UA": {
+    "assignment": {
+      "passed": 3,
+      "skipped": 0,
+      "failed": [],
+      "tests": [
+        "test_closed_work_leaves_the_masters_list_and_load",
+        "test_creation_waits_for_uncommitted_cancellation",
+        "test_less_loaded_master_goes_first"
+      ]
+    },
+    "requests": {
+      "passed": 14,
+      "skipped": 0,
+      "failed": [],
+      "tests": [
+        "test_failure_before_expiry_clears_the_previous_master",
+        "test_combined_filters_and_search",
+        "test_final_failure_wins_in_any_delivery_order[sequence0-assignment.rejected]",
+        "test_final_failure_wins_in_any_delivery_order[sequence0-assignment.expired]",
+        "test_final_failure_wins_in_any_delivery_order[sequence1-assignment.rejected]",
+        "test_final_failure_wins_in_any_delivery_order[sequence1-assignment.expired]",
+        "test_final_failure_wins_in_any_delivery_order[sequence2-assignment.rejected]",
+        "test_final_failure_wins_in_any_delivery_order[sequence2-assignment.expired]",
+        "test_final_failure_wins_in_any_delivery_order[sequence3-assignment.rejected]",
+        "test_final_failure_wins_in_any_delivery_order[sequence3-assignment.expired]",
+        "test_final_failure_wins_in_any_delivery_order[sequence4-assignment.rejected]",
+        "test_final_failure_wins_in_any_delivery_order[sequence4-assignment.expired]",
+        "test_final_failure_wins_in_any_delivery_order[sequence5-assignment.rejected]",
+        "test_final_failure_wins_in_any_delivery_order[sequence5-assignment.expired]"
+      ]
+    },
+    "notifications": {
+      "passed": 3,
+      "skipped": 0,
+      "failed": [],
+      "tests": [
+        "test_late_order_and_ending_reconcile_cancellation[assignment.rejected]",
+        "test_late_order_and_ending_reconcile_cancellation[assignment.expired]",
+        "test_late_order_and_ending_reconcile_cancellation[assignment.failed]"
+      ]
+    }
+  }
+}
