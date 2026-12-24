@@ -231,7 +231,7 @@ services:
       DATABASE_URL: postgresql://${ASSIGNMENT_DB_USER}:${ASSIGNMENT_DB_PASSWORD}@assignment-db:5432/assignment
       RABBITMQ_URL: amqp://assignment:${RABBITMQ_ASSIGNMENT_PASSWORD}@rabbitmq:5672/
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
-      ASSIGNMENT_CONFIRM_TIMEOUT_SECONDS: "900"
+      ASSIGNMENT_CONFIRM_TIMEOUT_SECONDS: ${ASSIGNMENT_CONFIRM_TIMEOUT_SECONDS:-900}
       ASSIGNMENT_MAX_ATTEMPTS: "3"
     depends_on:
       assignment-db: { condition: service_healthy }

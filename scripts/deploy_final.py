@@ -1,8 +1,9 @@
-"""Локальний Docker Desktop kind: образи, окремі Secrets та повний стенд ПЗ5.
+"""Локальний Docker Desktop (kind або kubeadm): образи, окремі Secrets та повний стенд ПЗ5.
 
 python scripts/deploy_final.py          — зібрати й розгорнути
 python scripts/deploy_final.py --apply  — застосувати маніфести без збірки
-Наявні Secrets не змінюються; жодні ресурси чи дані не видаляються.
+Наявні Secrets не змінюються; дані не видаляються; перестворюється
+лише Job rabbitmq-init, а після збірки перезапускаються Pod застосунку.
 """
 
 import json
@@ -64,19 +65,32 @@ def main():
 
     if "--apply" not in sys.argv:
         nodes = json.loads(run("kubectl", "get", "nodes", "-o", "json", capture_output=True, text=True).stdout)
-        node = next((n["metadata"]["name"] for n in nodes["items"] if n["metadata"]["name"] == "desktop-control-plane"), None)
-        if not node:raise SystemExit("Цей імпортер образів призначений для Docker Desktop kind desktop-control-plane.")
+        names = {n["metadata"]["name"] for n in nodes["items"]}
+        # kind тримає образи окремо, тож їх треба імпортувати; вузол kubeadm
+        # («docker-desktop») бере образи прямо з локального Docker.
+        node = "desktop-control-plane" if "desktop-control-plane" in names else None
+        if not node and names != {"docker-desktop"}:
+            raise SystemExit("Очікується Kubernetes у Docker Desktop: kind (desktop-control-plane) або kubeadm (docker-desktop).")
         for service in SERVICES + ["frontend", "e2e"]:
             tag = "repairflow-" + service + ":final"
             context = "services/" + service if service in SERVICES else "frontend" if service == "frontend" else "tests/e2e"
             run("docker", "build", "-t", tag, context)
+            if not node:
+                continue
             with tempfile.TemporaryDirectory(prefix="repairflow-image-") as folder:
                 archive = str(Path(folder) / "image.tar")
                 run("docker", "save", "-o", archive, tag)
                 run("docker", "cp", archive, node + ":/tmp/repairflow-image.tar")
                 run("docker", "exec", node, "ctr", "-n", "k8s.io", "images", "import", "--platform", "linux/amd64", "/tmp/repairflow-image.tar")
+    # Завершений Job не запускається повторно: без видалення нова топологія
+    # брокера не застосується. Черг і повідомлень це не торкається.
+    kube("delete", "job", "rabbitmq-init", "--ignore-not-found")
     kube("apply", "-k", "infra")
     kube("wait", "--for=condition=complete", "job/rabbitmq-init", "--timeout=180s")
+    if "--apply" not in sys.argv:
+        # Тег образу незмінний, тож Kubernetes сам не помітить нової збірки.
+        for name in SERVICES + ["frontend", "assignment-worker", "assignment-beat"]:
+            kube("rollout", "restart", "deployment/" + name)
     kube("rollout", "status", "deployment", "--timeout=300s")
     print("Стенд готовий. Адреси й демонстрація: docs/final-demo.md", flush=True)
 
