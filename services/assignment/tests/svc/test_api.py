@@ -160,13 +160,15 @@ async def test_manual_assignment_guards(svc):
 
 async def closed(svc, request_id, master_id):
     return await svc.deliver("request.closed", {
-        "request_id": str(request_id), "master_id": str(master_id), "closed_at": "2026-12-01T12:00:00Z"})
+        "request_id": str(request_id), "master_id": str(master_id), "closed_at": SLOT["to"]})
 
 
 async def test_closed_work_leaves_the_masters_list_and_load(svc):
     request_id, master = await svc.issued()
     a = await svc.row(request_id)
     await svc.call("POST", f"/assignments/{a['id']}/accept", "master", master)
+    before = await svc.call("GET", f"/assignments/{a['id']}/candidates", "dispatcher")
+    assert before.json()[0]["active_orders"] == 1
     for _ in range(2):  # повтор з іншим message_id нічого не міняє
         assert (await closed(svc, request_id, master)).status_code == 200
     assert (await svc.row(request_id))["state"] == "CLOSED"

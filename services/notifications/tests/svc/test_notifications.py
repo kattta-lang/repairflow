@@ -100,3 +100,27 @@ async def test_current_master_learns_about_cancellation(svc, make_token, decline
                                                       'correlation_id': str(uuid4()), 'payload': payload})
     response = await client.get('/my', headers={'Authorization': 'Bearer ' + make_token(sub=master, role='master')})
     assert ('request.cancelled' in {n['event_type'] for n in response.json()}) is not declined
+
+
+@pytest.mark.parametrize("ending", ["assignment.rejected", "assignment.expired", "assignment.failed"])
+async def test_late_order_and_ending_reconcile_cancellation(svc, ending):
+    pool, client = svc
+    rid, first, second = uuid4(), uuid4(), uuid4()
+
+    async def event(key, **payload):
+        response = await client.post("/internal/messages", json={
+            "routing_key": key, "message_id": str(uuid4()), "correlation_id": str(uuid4()),
+            "payload": {"request_id": str(rid), **payload}})
+        assert response.status_code == 200
+
+    async def recipient():
+        return await pool.fetchval(
+            "SELECT master_id FROM notification WHERE request_id=$1 AND event_type='request.cancelled'", rid)
+
+    await event("request.cancelled")
+    await deliver(client, rid, second, attempt=2)
+    assert await recipient() == second
+    await deliver(client, rid, first, attempt=1)
+    assert await recipient() == second
+    await event(ending, **({"attempts": 2} if ending == "assignment.failed" else {"attempt": 2}))
+    assert await recipient() is None

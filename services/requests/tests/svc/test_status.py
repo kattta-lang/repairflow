@@ -89,7 +89,7 @@ def test_close_all_status_role_and_assignment_combinations(status, role, is_assi
 # Явна матриця поточної спроби: None означає ігнорування без зміни заявки.
 SAME_ATTEMPT = {
     Status.NEW: (Status.ASSIGNED, Status.IN_PROGRESS, Status.NEW, Status.NEW, Status.NEW),
-    Status.ASSIGNED: (None, Status.IN_PROGRESS, Status.NEW, Status.NEW, None),
+    Status.ASSIGNED: (None, Status.IN_PROGRESS, Status.NEW, Status.NEW, Status.NEW),
     Status.IN_PROGRESS: (None, None, None, None, None),
     Status.CLOSED: (None, None, None, None, None),
     Status.CANCELLED: (None, None, None, None, None),
@@ -145,7 +145,7 @@ def test_newer_attempt_resets_previous_assignment_state(status, event, expected)
     result = deliver(state, event, attempt=3)
     assert result.state.status == expected and result.state.attempt == 3
     assert result.clear_assignment and not result.ignored
-    assert result.state.attempt_finished == (event in {Event.REJECTED, Event.EXPIRED})
+    assert result.state.attempt_finished == (event in {Event.REJECTED, Event.EXPIRED, Event.FAILED})
     assert result.state.order_received == (event == Event.ORDER_ISSUED)
     assert result.state.escalated == (event == Event.FAILED)
 
@@ -233,8 +233,18 @@ def test_failure_escalates_new_request_for_each_contract_reason(failure_reason):
     result = apply_event(
         RequestState(), Event.FAILED, attempt=payload["attempts"], failure_reason=payload["reason"]
     )
-    assert result.state == RequestState(attempt=2, escalated=True, escalation_reason=failure_reason)
+    assert result.state == RequestState(attempt=2, attempt_finished=True, escalated=True, escalation_reason=failure_reason)
     assert result.reason == "escalated" and result.clear_assignment
+
+
+@pytest.mark.parametrize("ending", [Event.REJECTED, Event.EXPIRED])
+@pytest.mark.parametrize("sequence", list(permutations(["order", "end", "failed"])))
+def test_final_failure_wins_in_any_delivery_order(ending, sequence):
+    events = {"order": Event.ORDER_ISSUED, "end": ending, "failed": Event.FAILED}
+    state = RequestState()
+    for step in sequence:
+        state = deliver(state, events[step], attempt=1).state
+    assert state == RequestState(attempt=1, attempt_finished=True, escalated=True, escalation_reason="no_candidates")
 
 
 def test_failure_with_zero_attempts_is_representable():

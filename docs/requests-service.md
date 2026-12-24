@@ -34,7 +34,7 @@
 | `escalation_reason` | TEXT | NULL | Причина з `assignment.failed`: `no_candidates` · `no_free_slot` · `attempts_exhausted` · `insufficient_stock` · `unknown_material` |
 | `assignment_id` | UUID | NULL | З `order.issued` |
 | `attempt` | INT | NOT NULL, default 0 | Остання врахована спроба підбору |
-| `attempt_finished` | BOOLEAN | NOT NULL, default false | Поточна спроба завершена відмовою або простроченням; міграція `002` |
+| `attempt_finished` | BOOLEAN | NOT NULL, default false | Спроба завершена відмовою, простроченням чи ескалацією |
 | `order_received` | BOOLEAN | NOT NULL, default false | Копію наряду поточної спроби вже отримано; міграція `002` |
 | `master_id` | UUID | NULL | Копія з `order.issued` |
 | `master_name`, `master_phone` | TEXT | NULL | Копія для картки заявки |
@@ -108,7 +108,7 @@ AI-класифікація (додатковий сервіс, ПЗ5), сист
 | `order.issued` | `new` → `assigned` | Подія від Призначення, `attempt` ≥ поточного; спроба не завершена | Копія майстра й часу; `escalated = false` |
 | `assignment.accepted` | `new`, `assigned` → `in_progress` | Активна поточна спроба; `new` допускається, якщо подія випередила `order.issued` | Історія; новіша спроба спочатку стає поточною |
 | `assignment.rejected`, `assignment.expired` | `new`, `assigned` → `new` | Поточна спроба остаточно завершується, навіть якщо `order.issued` ще не надійшла | Копію майстра й слота очищено; Призначення вже шукає іншого |
-| `assignment.failed` | `new` → `new` | | `escalated = true`, причина |
+| `assignment.failed` | `new` або `assigned` → `new` | Поточна спроба ще не прийнята або надійшла новіша спроба | Очистити дані майстра й часу, завершити спробу, зберегти причину ескалації |
 | `POST /requests/{id}/close` | `in_progress` → `closed` | Роль `master`, `master_id` заявки = `sub` токена | `request.closed` в outbox |
 | `POST /requests/{id}/cancel` | `new`, `assigned` → `cancelled` | Клієнт — власник заявки | `request.cancelled` в outbox |
 | `POST /requests/{id}/cancel` | `new`, `assigned`, `in_progress` → `cancelled` | Роль `dispatcher` | `request.cancelled` в outbox |
@@ -147,10 +147,10 @@ AI-класифікація (додатковий сервіс, ПЗ5), сист
 завершення й отримання наряду стосуються вже нового номера спроби.
 
 Для `assignment.failed` використовується поле `attempts` із контракту —
-воно відповідає поточному номеру спроби в Assignment. Ескалація змінює
-лише заявку в `new` і може надійти після відмови тієї самої останньої
-спроби; позначка завершення при цьому зберігається. Вона не створює нового
-статусу й не відкриває спробу повторно.
+воно відповідає поточному номеру спроби в Assignment. Ескалація може
+надійти до або після відмови чи таймауту. В обох випадках спроба завершена,
+а заявка має статус `new` та ознаку `escalated`. Запізніла видача наряду цієї
+спроби ігнорується. Ручне призначення починає наступну спробу.
 
 Чиста модель — [app/status.py](../services/requests/app/status.py), unit-тести —
 [tests/svc/test_status.py](../services/requests/tests/svc/test_status.py).

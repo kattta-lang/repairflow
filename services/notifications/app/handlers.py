@@ -30,16 +30,24 @@ async def record(conn, message):
     except ValidationError as exc:
         raise MessageRejected("Невалідне сповіщення") from exc
     master = body.master.master_id if body.master else body.master_id
-    if message.routing_key == "request.cancelled":
-        # Подія не несе майстра: ним є той, чий останній наряд ще чинний.
-        master = await conn.fetchval("""SELECT master_id FROM notification issued
-            WHERE request_id=$1 AND event_type='order.issued' AND NOT EXISTS (
-                SELECT 1 FROM notification ended WHERE ended.request_id=issued.request_id
-                   AND ended.attempt=issued.attempt AND ended.event_type IN ('assignment.rejected','assignment.expired'))
-            ORDER BY attempt DESC LIMIT 1""", body.request_id)
+    # Події однієї заявки можуть надійти одночасно на різні репліки.
+    await conn.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", str(body.request_id))
     await conn.execute("""INSERT INTO notification (id,request_id,attempt,event_type,master_id,correlation_id)
         VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING""", message.message_id, body.request_id,
         body.attempt, message.routing_key, master, UUID(message.correlation_id))
+    # Скасування може випередити видачу наряду або відмову. Перераховуємо
+    # адресата за останньою спробою, без повернення до попереднього майстра.
+    await conn.execute("""
+        UPDATE notification SET master_id = (
+            SELECT CASE WHEN event_type IN ('order.issued','assignment.accepted') THEN master_id END
+              FROM notification
+             WHERE request_id=$1 AND event_type IN ('order.issued','assignment.accepted',
+                   'assignment.rejected','assignment.expired','assignment.failed')
+             ORDER BY attempt DESC, (event_type IN ('assignment.rejected','assignment.expired','assignment.failed')) DESC,
+                      (event_type='assignment.accepted') DESC
+             LIMIT 1
+        ) WHERE request_id=$1 AND event_type='request.cancelled'
+    """, body.request_id)
 
 
 HANDLERS = {key: record for key in TITLES}

@@ -2,10 +2,13 @@
 
 import json
 import uuid
+from datetime import datetime, timedelta, timezone
 
 CID = "3f1c2a9e-7b4d-4e8a-9c1f-0a2b3c4d5e6f"
-WINDOW = {"from": "2026-12-01T09:00:00Z", "to": "2026-12-01T18:00:00Z"}
-SLOT = {"from": "2026-12-01T10:00:00Z", "to": "2026-12-01T12:00:00Z"}
+# Завантаження враховує лише майбутні наряди.
+DAY = (datetime.now(timezone.utc) + timedelta(days=2)).date().isoformat()
+WINDOW = {"from": f"{DAY}T09:00:00Z", "to": f"{DAY}T18:00:00Z"}
+SLOT = {"from": f"{DAY}T10:00:00Z", "to": f"{DAY}T12:00:00Z"}
 
 
 class Service:

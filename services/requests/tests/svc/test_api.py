@@ -104,6 +104,15 @@ async def test_duplicates_stale_mismatch_and_ignored_history(svc):
     assert await svc.pool.fetchval("SELECT count(*) FROM request_history WHERE reason='ignored'") == 4
 
 
+async def test_failure_before_expiry_clears_the_previous_master(svc):
+    rid = (await svc.create())["id"]
+    for key in ("order.issued", "assignment.failed", "assignment.expired", "order.issued"):
+        assert (await svc.deliver(rid, key)).status_code == 200
+    row = await svc.row(rid)
+    assert row["status"] == "new" and row["escalated"] and row["attempt_finished"]
+    assert all(row[k] is None for k in ("master_id", "master_name", "master_phone", "slot_from", "slot_to"))
+
+
 async def test_failed_then_new_attempt_clears_escalation(svc):
     card = await svc.create()
     await svc.deliver(card["id"], "assignment.rejected")

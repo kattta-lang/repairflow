@@ -141,7 +141,7 @@ def apply_event(
     newer = attempt > state.attempt
     # Новіша спроба не успадковує завершеність, копію наряду чи ескалацію старої.
     current = RequestState(attempt=attempt) if newer else state
-    if current.attempt_finished and event != Event.FAILED:
+    if current.escalated or (current.attempt_finished and event != Event.FAILED):
         return _ignored(state)
 
     if event == Event.ORDER_ISSUED:
@@ -166,9 +166,9 @@ def apply_event(
         reason = "rejected" if event == Event.REJECTED else "expired"
         return _result(state, updated, reason, clear_assignment=True)
 
-    # assignment.failed: ескалація лише нової заявки. Вона може надійти
-    # після rejected/expired тієї самої останньої спроби й не відкриває її.
-    if current.status != Status.NEW:
+    # Ескалація завершує спробу, навіть якщо випередила rejected/expired.
+    # Вже прийняту роботу тієї самої спроби не відкочуємо.
+    if current.status == Status.IN_PROGRESS:
         return _ignored(state)
-    updated = replace(current, escalated=True, escalation_reason=failure_reason)
-    return _result(state, updated, "escalated", clear_assignment=newer)
+    updated = RequestState(attempt=attempt, attempt_finished=True, escalated=True, escalation_reason=failure_reason)
+    return _result(state, updated, "escalated", clear_assignment=True)

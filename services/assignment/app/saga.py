@@ -249,7 +249,14 @@ async def _current(conn, ref: AttemptRef, step: str, state: str, resource: str |
 # ── події (обробники повідомлень) ────────────────────────────────────────────
 
 
+async def _lock_request(conn, request_id: uuid.UUID) -> None:
+    # До INSERT немає рядка для FOR UPDATE. Створення та скасування
+    # мають бачити результат одне одного навіть на різних репліках.
+    await conn.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", str(request_id))
+
+
 async def request_created(conn, cfg: SagaConfig, p: RequestCreated, correlation_id: str) -> None:
+    await _lock_request(conn, p.request_id)
     if await conn.fetchval("SELECT 1 FROM cancelled_request WHERE request_id = $1", p.request_id):
         return  # скасування випередило створення
     a = await conn.fetchrow(
@@ -343,6 +350,7 @@ async def resource_released(conn, cfg: SagaConfig, p: AttemptRef, resource: str)
 
 
 async def request_cancelled(conn, cfg: SagaConfig, p: RequestCancelled) -> None:
+    await _lock_request(conn, p.request_id)
     a = await conn.fetchrow("SELECT * FROM assignment WHERE request_id = $1 FOR UPDATE", p.request_id)
     if a is None:
         # request.created ще не дійшло: запам'ятати, щоб сага не почалася.

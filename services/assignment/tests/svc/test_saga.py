@@ -1,9 +1,11 @@
 """Сага видачі наряду: усі переходи з docs/assignment-service.md, розділ 2 (K6, K9)."""
 
+import asyncio
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from app.saga import SagaConfig
+from app.models import RequestCancelled
+from app.saga import SagaConfig, request_cancelled
 from tests.svc.helpers import CID, SLOT
 
 
@@ -233,6 +235,25 @@ async def test_cancel_that_arrives_before_created_prevents_the_saga(svc):
     assert (await svc.deliver("request.cancelled", cancelled(request_id))).status_code == 200
     await svc.create_request(request_id=str(request_id))
     assert await svc.row(request_id) is None
+    assert await svc.sent("reserve.slot") == []
+
+
+async def test_creation_waits_for_uncommitted_cancellation(svc):
+    await svc.add_master()
+    rid = uuid.uuid4()
+    async with svc.pool.acquire() as conn:
+        async with conn.transaction():
+            await request_cancelled(conn, svc.app.state.saga_config, RequestCancelled(**cancelled(rid)))
+            creating = asyncio.create_task(svc.create_request(request_id=str(rid)))
+            # Дочекатися блокування другої транзакції або її помилкового завершення.
+            async with asyncio.timeout(5):
+                while not creating.done():
+                    if await conn.fetchval("""SELECT EXISTS(SELECT 1 FROM pg_stat_activity
+                        WHERE datname=current_database() AND pg_backend_pid()=ANY(pg_blocking_pids(pid)))"""):
+                        break
+                    await asyncio.sleep(0.01)
+        await creating
+    assert await svc.row(rid) is None
     assert await svc.sent("reserve.slot") == []
 
 
