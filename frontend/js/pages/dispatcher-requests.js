@@ -4,6 +4,7 @@ document.addEventListener("alpine:init", () => {
     form: { q: "", status: "", work_type: "", district: "", master_id: "", sort: "created_at", order: "desc" },
     items: [], total: 0, offset: 0, limit: 10, loading: false, error: "", selected: null,
     historyItems: [], historyTotal: 0, historyOffset: 0, historyAddress: "", historyLoaded: false,
+    reassigning: null, masters: [], saving: false,
     workTypes: ["electrical", "plumbing", "appliance"],
     districts: ["shevchenkivskyi", "kyivskyi", "saltivskyi", "nemyshlianskyi", "industrialnyi",
       "slobidskyi", "osnovianskyi", "kholodnohirskyi", "novobavarskyi"],
@@ -33,6 +34,25 @@ document.addEventListener("alpine:init", () => {
         this.historyOffset = data.offset; this.historyLoaded = true;
       } catch (error) { this.error = RF.errorText(error); }
       finally { this.loading = false; }
+    },
+    // Перепризначення (сервіс Призначення): лише поки майстер не підтвердив наряд.
+    async chooseMaster(item) {
+      if (this.reassigning === item.id) { this.reassigning = null; return; }
+      try {
+        const all = await RF.api("GET", `/api/assignment/assignments/${item.assignment_id}/candidates`);
+        this.masters = all.filter((m) => m.master_id !== item.master_id);
+        this.reassigning = item.id;
+      } catch (error) { RF.toast(RF.errorText(error)); }
+    },
+    async reassign(item, master) {
+      this.saving = true;
+      try {
+        await RF.api("POST", `/api/assignment/assignments/${item.assignment_id}/reassign`, { master_id: master.master_id });
+        RF.toast(`Наряд передається: ${master.full_name}. Спершу звільняються час і матеріали.`, "success");
+        this.reassigning = null;
+        await this.load(this.offset);
+      } catch (error) { RF.toast(RF.errorText(error)); }
+      finally { this.saving = false; }
     },
     async showHistory(item) {
       this.historyAddress = item.address;

@@ -241,7 +241,15 @@
           <td><div x-text="item.address"></div><div class="small text-secondary" x-text="item.description"></div><div class="small" x-text="formatTime(item.created_at)"></div></td>
           <td x-text="statuses[item.status]"></td><td x-text="item.master_name || 'Не призначений'"></td>
           <td><div x-text="item.contact_name"></div><div x-text="item.contact_phone"></div></td>
-          <td><button class="btn btn-outline-secondary btn-sm" :disabled="loading" @click="showHistory(item)">Історія адреси</button></td>
+          <td>
+            <button class="btn btn-outline-secondary btn-sm mb-1" :disabled="loading" @click="showHistory(item)">Історія адреси</button>
+            <button class="btn btn-outline-primary btn-sm mb-1" x-show="item.status === 'assigned'" @click="chooseMaster(item)"
+                    x-text="reassigning === item.id ? 'Згорнути' : 'Перепризначити'"></button>
+            <div x-show="reassigning === item.id">
+              <p class="small text-secondary mb-0" x-show="!masters.length">Інших активних майстрів немає.</p>
+              <template x-for="m in masters" :key="m.master_id"><button class="btn btn-light btn-sm d-block w-100 text-start mb-1" :disabled="saving" @click="reassign(item, m)"><span x-text="m.full_name"></span><span class="small text-secondary" x-text="(m.matches ? '' : ' · інший профіль') + ' · нарядів: ' + m.active_orders"></span></button></template>
+            </div>
+          </td>
         </tr></template></tbody>
       </table></div>
       <div class="d-flex gap-3 align-items-center mb-4"><button class="btn btn-outline-secondary btn-sm" :disabled="loading || offset === 0" @click="load(offset-limit)">Назад</button><span class="small" x-text="'Знайдено: ' + total + ', пропущено: ' + offset"></span><button class="btn btn-outline-secondary btn-sm" :disabled="loading || offset+limit >= total" @click="load(offset+limit)">Далі</button></div>
